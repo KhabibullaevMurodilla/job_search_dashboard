@@ -82,6 +82,7 @@
     openApps: new Set(),
     pasteRec: null,         // the application made from the pasted posting, if any
     evalCache: new Map(),   // uid -> evaluateJob() result, recomputed when CV changes
+    page: 0, pageSize: Number(lsGet("jr_pagesize", 10)) >= 0 ? Number(lsGet("jr_pagesize", 10)) : 10, pageSig: "",
     filters: { search: "", minScore: 0, minFit: 0, workMode: "any", country: "any", status: "all" },
     sortBy: "score",
   };
@@ -305,6 +306,7 @@ copied from the account either. Write in a professional register.`;
     const actions = el("div", { class: "role-actions" });
     actions.appendChild(el("a", { href: role.url || "#", target: "_blank", rel: "noopener", class: "btn", text: "Open posting" }));
     actions.appendChild(el("button", { class: "btn", onclick: () => openLetterModal(appForRole(role)), text: "Draft cover letter" }));
+    actions.appendChild(el("button", { class: "btn", onclick: () => openAnswerModal(appForRole(role)), text: "Answer a question" }));
     actions.appendChild(el("button", {
       class: `btn ${status === "applied" ? "btn-active" : ""}`,
       onclick: () => setStatus(role.uid, status === "applied" ? "new" : "applied"),
@@ -364,7 +366,28 @@ copied from the account either. Write in a professional register.`;
     }
     document.getElementById("role-count").textContent =
       `${sorted.length} of ${state.roles.length} roles`;
-    for (const role of sorted) list.appendChild(renderRoleCard(role));
+    // Shown a page at a time, with the page controls kept at the top of the screen, so a role is a click away
+    // instead of a long scroll. A change of filters or sort starts again from the first page.
+    const sig = JSON.stringify([state.filters, state.sortBy]);
+    if (sig !== state.pageSig) { state.pageSig = sig; state.page = 0; }
+    const size = state.pageSize > 0 ? state.pageSize : sorted.length || 1;
+    const pages = Math.max(1, Math.ceil(sorted.length / size));
+    state.page = Math.min(Math.max(0, state.page || 0), pages - 1);
+    const shown = sorted.slice(state.page * size, state.page * size + size);
+    const go = (n) => { state.page = n; render(); const c = document.getElementById("role-count"); if (c && c.scrollIntoView) { try { c.scrollIntoView({ block: "start" }); } catch (e) { /* ok */ } } };
+    const bar = (id) => {
+      const sz = el("select", { "aria-label": "Roles per page" }, [[10, "10 per page"], [25, "25 per page"], [50, "50 per page"], [0, "All on one page"]].map(([v, t]) => el("option", { value: String(v), text: t, selected: v === state.pageSize ? "selected" : undefined })));
+      sz.addEventListener("change", () => { state.pageSize = Number(sz.value) || 0; lsSet("jr_pagesize", state.pageSize); state.page = 0; render(); });
+      return el("div", { class: "pager", id }, [
+        el("button", { class: "btn", text: "Previous", disabled: state.page === 0 ? "disabled" : undefined, onclick: () => go(state.page - 1) }),
+        el("span", { class: "small", text: sorted.length ? `${state.page * size + 1} to ${state.page * size + shown.length} of ${sorted.length} (page ${state.page + 1} of ${pages})` : "no roles" }),
+        el("button", { class: "btn", text: "Next", disabled: state.page >= pages - 1 ? "disabled" : undefined, onclick: () => go(state.page + 1) }),
+        sz,
+      ]);
+    };
+    if (sorted.length > Math.min(10, size)) list.appendChild(bar("pager-top"));
+    for (const role of shown) list.appendChild(renderRoleCard(role));
+    if (sorted.length > Math.min(10, size)) list.appendChild(bar("pager-bottom"));
     if (!sorted.length) {
       list.appendChild(el("div", { class: "empty", text: "No roles match the current filters." }));
     }
@@ -677,6 +700,7 @@ copied from the account either. Write in a professional register.`;
     });
     const top = el("div", { class: "row", style: "margin:0;align-items:center" }, [sel]);
     if (app.url) top.appendChild(el("a", { href: app.url, target: "_blank", rel: "noopener", class: "btn", text: "Open posting" }));
+    top.appendChild(el("button", { class: "btn", onclick: () => openAnswerModal(app), text: "Answer a question" }));
     top.appendChild(el("span", { class: "small", text: `Saved ${app.createdAt.slice(0, 10)}${app.appliedAt ? ", applied " + app.appliedAt.slice(0, 10) : ""}` }));
     body.appendChild(top);
     if (app.verdict) body.appendChild(el("div", { class: "small", text: `Verdict when scored: ${app.verdict}. Sponsor ${app.sponsorPct == null ? "?" : app.sponsorPct + "%"}.` }));
@@ -761,22 +785,21 @@ copied from the account either. Write in a professional register.`;
     document.getElementById("aq-free").hidden = !!sel.value;
   }
 
-  async function aqWrite() {
-    const msg = document.getElementById("aq-msg"), out = document.getElementById("aq-out");
-    const sel = document.getElementById("aq-role");
-    const question = document.getElementById("aq-question").value.trim();
+  // Writes one answer. Used by the box on My applications and by the pop-up opened from any role card,
+  // so the question can be answered without leaving the list.
+  async function aqRun(c) {
+    const { msg, out, app, question } = c;
     out.textContent = "";
     try {
       if (!AN) throw new Error("This tool needs web/lib/answers.js. Add it next to the other files in web/lib/, push, and refresh.");
       if (!state.cvText.trim()) throw new Error("Upload or paste your CV first (left panel). The answer is written from it.");
       if (!question) throw new Error("Paste the question first.");
-      const app = state.apps.find((a) => a.id === sel.value) || null;
-      const posting = app ? (app.description || "") : document.getElementById("aq-posting").value.trim();
+      const posting = app ? (app.description || c.posting || "") : (c.posting || "");
       const story = (state.styleText || "").trim().split(/\s+/).length >= 150 ? state.styleText.trim() : "";
       const st = myStyle();
       const o = {
-        question, limit: parseInt(document.getElementById("aq-limit").value, 10) || 0,
-        title: app ? app.title : "", company: app ? app.company : document.getElementById("aq-company").value.trim(),
+        question, limit: c.limit || 0,
+        title: app ? app.title : "", company: app ? app.company : (c.company || ""),
         posting, cv: state.cvText, story, styleText: st ? PR.describeStyle(st) : "",
         profile: self.Profile && state.profile && self.Profile.hasAny(state.profile) ? [self.Profile.block(state.profile), self.Profile.traitsBlock(state.profile)].filter(Boolean).join("\n\n") : "",
         companyNotes: app ? (app.companyNotes || "") : "",
@@ -786,7 +809,7 @@ copied from the account either. Write in a professional register.`;
       const raw = await callGemini(AN.buildAnswerPrompt(o));
       const { answer, note } = AN.splitNote(raw);
       const q = AN.checkAnswer(answer, o);
-      msg.textContent = q.ok ? `Done: ${q.words} words (limit ${q.limit}). Read it once, and change anything that is not how you would say it.` : `Written (${q.words} words, limit ${q.limit}), but check: ${q.problems.join("; ")}.`;
+      msg.textContent = q.ok ? `Done: ${q.words} words (limit ${q.limit}). Read it once, and change anything that is not how you would say it.` : `Written (${q.words} words, limit ${q.limit}), but check: ${q.problems.join(" ")}`;
       out.appendChild(el("pre", { class: "draft-text", text: answer }));
       if (note) out.appendChild(el("div", { class: "quality-warn", text: "Add to your background: " + note }));
       if (!story) out.appendChild(el("div", { class: "small", text: "No written background is loaded, so this used your CV only. Load it in the PhD tab, under Your writing and background, for richer answers." }));
@@ -796,6 +819,36 @@ copied from the account either. Write in a professional register.`;
       } }));
       out.appendChild(row);
     } catch (e) { msg.textContent = e.message || String(e); }
+  }
+
+  async function aqWrite() {
+    const sel = document.getElementById("aq-role");
+    const app = state.apps.find((a) => a.id === sel.value) || null;
+    return aqRun({
+      msg: document.getElementById("aq-msg"), out: document.getElementById("aq-out"), app,
+      question: document.getElementById("aq-question").value.trim(),
+      limit: parseInt(document.getElementById("aq-limit").value, 10) || 0,
+      company: document.getElementById("aq-company").value.trim(),
+      posting: app ? "" : document.getElementById("aq-posting").value.trim(),
+    });
+  }
+
+  // The same writer in a pop-up for one role: a button on the role card, no trip to another tab and back.
+  function openAnswerModal(app) {
+    document.getElementById("modal-title").textContent = `Answer a question: ${app.title} at ${app.company}`;
+    const body = document.getElementById("modal-body");
+    body.innerHTML = "";
+    const q = el("textarea", { id: "aqm-question", "aria-label": "The question", placeholder: "Paste the application question, for example: Why do you want to work for us?", style: "min-height:70px" });
+    const lim = el("input", { type: "number", id: "aqm-limit", min: "20", step: "10", placeholder: "word limit", "aria-label": "Word limit", style: "width:120px" });
+    const post = (app.description || "").trim() ? null : el("textarea", { id: "aqm-posting", "aria-label": "Posting text", placeholder: "No posting text is saved for this role. Paste it, or the company's own text, so the answer can be specific.", style: "min-height:70px" });
+    const msg = el("div", { class: "note", id: "aqm-msg", role: "status" }), out = el("div", { id: "aqm-out" });
+    const go = el("button", { class: "btn", id: "aqm-go", text: "Write the answer", onclick: () => aqRun({ msg, out, app, question: q.value.trim(), limit: parseInt(lim.value, 10) || 0, posting: post ? post.value.trim() : "" }) });
+    if (post) body.appendChild(post);
+    body.appendChild(q);
+    body.appendChild(el("div", { class: "row" }, [lim, go]));
+    body.appendChild(msg); body.appendChild(out);
+    document.getElementById("modal").classList.add("open");
+    try { q.focus(); } catch (e) { /* ok */ }
   }
 
   function renderApps() {
@@ -940,7 +993,7 @@ copied from the account either. Write in a professional register.`;
     } else if (kind === "statement") {
       p.statement = text;
       const q = PH.qualityCheckStatement(text, state.cvText, DC.sharedNgram);
-      const nums = PR.numberCheck(text, [state.cvText, state.styleText, p.proposal, p.advert, researchCorpus()].join("\n"));
+      const nums = PR.numberCheck(text, [state.cvText, state.styleText, p.proposal, p.proposalFull, p.advert, researchCorpus()].join("\n"));
       if (nums.length) q.problems.push(`These figures are not in your CV or your own account, so check them: ${nums.join(", ")}.`);
       note = q.problems.length ? "Personal statement drafted, but check: " + q.problems.join(" ") : `Personal statement drafted (${q.words} words).`;
     } else if (kind === "tailor") {
@@ -1702,8 +1755,23 @@ copied from the account either. Write in a professional register.`;
       savePhd(); renderPhd();
     }, text: "Delete this programme" })]));
 
+    addJumpBar(body, p.id);
     d.appendChild(body);
     return d;
+  }
+
+  // A row of links at the top of a long programme: one per section heading, so a section is one tap away
+  // instead of a long scroll. The row stays at the top of the screen while you read the programme.
+  function addJumpBar(body, key) {
+    const seen = new Set(), links = [];
+    body.querySelectorAll("h4").forEach((h, i) => {
+      const t = (h.textContent || "").replace(/\s*\(.*$/, "").trim();
+      if (!t || seen.has(t) || links.length >= 14) return;
+      seen.add(t); h.id = `sec-${key}-${i}`; h.style.scrollMarginTop = "56px";
+      links.push(el("a", { href: "#" + h.id, class: "jump-link", text: t, onclick: (e) => { e.preventDefault(); h.scrollIntoView({ behavior: "smooth", block: "start" }); try { h.setAttribute("tabindex", "-1"); h.focus({ preventScroll: true }); } catch (x) { /* ok */ } } }));
+    });
+    if (links.length < 3) return;
+    body.insertBefore(el("nav", { class: "jump-bar", "aria-label": "Sections of this programme" }, [el("span", { class: "small", text: "Jump to:" }), ...links]), body.firstChild);
   }
 
   function renderPhd() {
