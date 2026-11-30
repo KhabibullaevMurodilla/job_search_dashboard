@@ -345,7 +345,13 @@
       cvText,
       x.story ? "\nTHE APPLICANT'S OWN ACCOUNT OF WHAT THEY HAVE DONE:\n" + x.story.slice(0, 40000) : "",
       x.research ? "\nTHE APPLICANT'S OWN RESEARCH (digest of their theses):\n" + x.research.slice(0, 12000) : "",
-      p.proposal ? "\nTHE APPLICANT'S RESEARCH PROPOSAL (use its ideas, do not paste it):\n" + p.proposal.slice(0, 5000) : "",
+      (function () {
+        // The proposal the applicant generated for this programme is the one they will submit, so the
+        // statement is written to agree with it; the pasted one is the fallback. References are left out.
+        const gen = String(p.proposalFull || "").split(/\n\nReferences\n\n/)[0].trim();
+        const txt = gen || String(p.proposal || "").trim();
+        return txt ? "\nTHE APPLICANT'S RESEARCH PROPOSAL (use its ideas and keep the statement consistent with it, do not paste it):\n" + txt.slice(0, 6000) : "";
+      })(),
       p.advert ? "\nTHE ADVERT:\n" + p.advert.slice(0, 5000) : "",
     ].filter((x) => x !== "").join("\n");
   }
