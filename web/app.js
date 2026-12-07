@@ -23,6 +23,7 @@
   const PH = self.Phd;
   const PR = self.Proposal;
   const AN = self.Answers;
+  const OU = self.Outreach;
 
   const LS = {
     cv: "jr_cv_text",
@@ -307,6 +308,7 @@ copied from the account either. Write in a professional register.`;
     actions.appendChild(el("a", { href: role.url || "#", target: "_blank", rel: "noopener", class: "btn", text: "Open posting" }));
     actions.appendChild(el("button", { class: "btn", onclick: () => openLetterModal(appForRole(role)), text: "Draft cover letter" }));
     actions.appendChild(el("button", { class: "btn", onclick: () => openAnswerModal(appForRole(role)), text: "Answer a question" }));
+    actions.appendChild(el("button", { class: "btn", onclick: () => openOutreachModal(appForRole(role)), text: "Write to someone" }));
     actions.appendChild(el("button", {
       class: `btn ${status === "applied" ? "btn-active" : ""}`,
       onclick: () => setStatus(role.uid, status === "applied" ? "new" : "applied"),
@@ -701,6 +703,7 @@ copied from the account either. Write in a professional register.`;
     const top = el("div", { class: "row", style: "margin:0;align-items:center" }, [sel]);
     if (app.url) top.appendChild(el("a", { href: app.url, target: "_blank", rel: "noopener", class: "btn", text: "Open posting" }));
     top.appendChild(el("button", { class: "btn", onclick: () => openAnswerModal(app), text: "Answer a question" }));
+    top.appendChild(el("button", { class: "btn", onclick: () => openOutreachModal(app), text: "Write to someone" }));
     top.appendChild(el("span", { class: "small", text: `Saved ${app.createdAt.slice(0, 10)}${app.appliedAt ? ", applied " + app.appliedAt.slice(0, 10) : ""}` }));
     body.appendChild(top);
     if (app.verdict) body.appendChild(el("div", { class: "small", text: `Verdict when scored: ${app.verdict}. Sponsor ${app.sponsorPct == null ? "?" : app.sponsorPct + "%"}.` }));
@@ -849,6 +852,75 @@ copied from the account either. Write in a professional register.`;
     body.appendChild(msg); body.appendChild(out);
     document.getElementById("modal").classList.add("open");
     try { q.focus(); } catch (e) { /* ok */ }
+  }
+
+  // A short message to a person at the company, as a pop-up on a role or an application. Nothing is sent from
+  // here: the subject and the body are copied and sent from the person's own email.
+  async function ouRun(c) {
+    const { msg, out, app } = c;
+    out.textContent = "";
+    try {
+      if (!OU) throw new Error("This tool needs web/lib/outreach.js. Add it next to the other files in web/lib/, push, and refresh.");
+      if (!state.cvText.trim()) throw new Error("Upload or paste your CV first (left panel). The message is written from it.");
+      const posting = (app.description || c.posting || "").trim();
+      const story = (state.styleText || "").trim().split(/\s+/).length >= 150 ? state.styleText.trim() : "";
+      const st = myStyle();
+      const o = {
+        kind: c.kind, limit: c.limit || 0, recipient: c.recipient, recipientRole: c.recipientRole, previous: c.previous || "",
+        title: app.title, company: app.company, posting, cv: state.cvText, story, styleText: st ? PR.describeStyle(st) : "",
+        profile: self.Profile && state.profile && self.Profile.hasAny(state.profile) ? [self.Profile.block(state.profile), self.Profile.traitsBlock(state.profile)].filter(Boolean).join("\n\n") : "",
+        companyNotes: app.companyNotes || "",
+      };
+      msg.textContent = "Writing from your CV" + (story ? " and your background" : "") + "…";
+      const m = OU.parseOutreach(await callGemini(OU.buildOutreachPrompt(o)));
+      const q = OU.checkOutreach(m, o);
+      msg.textContent = q.ok ? `Done: ${q.words} words (limit ${q.limit}). Read it once, add the person's name if you have it, and change anything that is not how you would say it.` : `Written (${q.words} words, limit ${q.limit}), but check: ${q.problems.join(" ")}`;
+      out.appendChild(el("div", { class: "small", text: "Subject" }));
+      out.appendChild(el("pre", { class: "draft-text", text: m.subject || "(none)" }));
+      out.appendChild(el("div", { class: "small", text: "Message" }));
+      out.appendChild(el("pre", { class: "draft-text", text: m.body }));
+      if (m.note) out.appendChild(el("div", { class: "quality-warn", text: "Check: " + m.note }));
+      out.appendChild(el("div", { class: "row" }, [
+        el("button", { class: "btn", text: "Copy subject", onclick: () => { copyText(m.subject); msg.textContent = "Subject copied."; } }),
+        el("button", { class: "btn", text: "Copy message", onclick: () => { copyText(m.body); msg.textContent = "Message copied."; } }),
+        el("button", { class: "btn", text: "Copy both", onclick: () => { copyText(OU.formatForCopy(m)); msg.textContent = "Copied."; } }),
+        el("button", { class: "btn", text: "Save to this role's notes", onclick: () => {
+          app.notes = (app.notes ? app.notes + "\n\n" : "") + `Message${c.recipient ? " to " + c.recipient : ""} (${new Date().toISOString().slice(0, 10)}):\n${OU.formatForCopy(m)}`;
+          app.updatedAt = new Date().toISOString(); saveApps(); msg.textContent = "Saved to the role's notes.";
+        } }),
+      ]));
+      out.appendChild(el("div", { class: "small", text: "Nothing has been sent. Paste it into your own email, and check the address before you send." }));
+    } catch (e) { msg.textContent = e.message || String(e); }
+  }
+
+  function openOutreachModal(app) {
+    document.getElementById("modal-title").textContent = `Write to someone: ${app.title} at ${app.company}`;
+    const body = document.getElementById("modal-body");
+    body.innerHTML = "";
+    const name = el("input", { type: "text", id: "oum-name", "aria-label": "Their name (optional)", placeholder: "Their name, if you know it" });
+    const role = el("input", { type: "text", id: "oum-role", "aria-label": "Their job (optional)", placeholder: "Their job, e.g. hiring manager, recruiter" });
+    const kind = el("select", { id: "oum-kind", "aria-label": "Message type" }, [
+      el("option", { value: "first", text: "First message" }),
+      el("option", { value: "followup", text: "Follow-up after no reply" }),
+    ]);
+    const prev = el("textarea", { id: "oum-prev", "aria-label": "Your earlier message", placeholder: "Paste your earlier message so the follow-up does not repeat it (optional).", style: "min-height:60px", hidden: true });
+    kind.addEventListener("change", () => { prev.hidden = kind.value !== "followup"; });
+    const post = (app.description || "").trim() ? null : el("textarea", { id: "oum-posting", "aria-label": "Posting text", placeholder: "No posting text is saved for this role. Paste it so the message can be specific.", style: "min-height:70px" });
+    const lim = el("input", { type: "number", id: "oum-limit", min: "30", step: "10", placeholder: "word limit", "aria-label": "Word limit", style: "width:120px" });
+    const msg = el("div", { class: "note", id: "oum-msg", role: "status" }), out = el("div", { id: "oum-out" });
+    const go = el("button", { class: "btn", id: "oum-go", text: "Write the message", onclick: () => ouRun({
+      msg, out, app, kind: kind.value, recipient: name.value.trim(), recipientRole: role.value.trim(), previous: prev.value.trim(),
+      limit: parseInt(lim.value, 10) || 0, posting: post ? post.value.trim() : "",
+    }) });
+    body.appendChild(el("div", { class: "small", text: "For a hiring manager or recruiter. It is written from your CV and the posting. You send it yourself from your own email." }));
+    body.appendChild(el("div", { class: "row" }, [name, role]));
+    body.appendChild(el("div", { class: "row" }, [kind, lim]));
+    body.appendChild(prev);
+    if (post) body.appendChild(post);
+    body.appendChild(el("div", { class: "row" }, [go]));
+    body.appendChild(msg); body.appendChild(out);
+    document.getElementById("modal").classList.add("open");
+    try { name.focus(); } catch (e) { /* ok */ }
   }
 
   function renderApps() {
