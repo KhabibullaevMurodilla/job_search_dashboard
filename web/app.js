@@ -24,6 +24,7 @@
   const PR = self.Proposal;
   const AN = self.Answers;
   const OU = self.Outreach;
+  const TL = self.Tailor;
 
   const LS = {
     cv: "jr_cv_text",
@@ -309,6 +310,7 @@ copied from the account either. Write in a professional register.`;
     actions.appendChild(el("button", { class: "btn", onclick: () => openLetterModal(appForRole(role)), text: "Draft cover letter" }));
     actions.appendChild(el("button", { class: "btn", onclick: () => openAnswerModal(appForRole(role)), text: "Answer a question" }));
     actions.appendChild(el("button", { class: "btn", onclick: () => openOutreachModal(appForRole(role)), text: "Write to someone" }));
+    actions.appendChild(el("button", { class: "btn", onclick: () => openTailorModal(appForRole(role)), text: "Tailor my CV" }));
     actions.appendChild(el("button", {
       class: `btn ${status === "applied" ? "btn-active" : ""}`,
       onclick: () => setStatus(role.uid, status === "applied" ? "new" : "applied"),
@@ -704,6 +706,7 @@ copied from the account either. Write in a professional register.`;
     if (app.url) top.appendChild(el("a", { href: app.url, target: "_blank", rel: "noopener", class: "btn", text: "Open posting" }));
     top.appendChild(el("button", { class: "btn", onclick: () => openAnswerModal(app), text: "Answer a question" }));
     top.appendChild(el("button", { class: "btn", onclick: () => openOutreachModal(app), text: "Write to someone" }));
+    top.appendChild(el("button", { class: "btn", onclick: () => openTailorModal(app), text: "Tailor my CV" }));
     top.appendChild(el("span", { class: "small", text: `Saved ${app.createdAt.slice(0, 10)}${app.appliedAt ? ", applied " + app.appliedAt.slice(0, 10) : ""}` }));
     body.appendChild(top);
     if (app.verdict) body.appendChild(el("div", { class: "small", text: `Verdict when scored: ${app.verdict}. Sponsor ${app.sponsorPct == null ? "?" : app.sponsorPct + "%"}.` }));
@@ -921,6 +924,82 @@ copied from the account either. Write in a professional register.`;
     body.appendChild(msg); body.appendChild(out);
     document.getElementById("modal").classList.add("open");
     try { name.focus(); } catch (e) { /* ok */ }
+  }
+
+
+  // Tailor the CV to one role and hand back finished files. The model only supplies a structured CV; lib/tailor.js
+  // checks it against the original CV, repairs what it can, and builds the Word and PDF files itself. If the
+  // checks cannot be met, no file is offered and the reasons are shown, so a broken or embellished CV never
+  // looks like a finished one.
+  async function tlRun(c) {
+    const { msg, out, app } = c;
+    out.textContent = "";
+    try {
+      if (!TL) throw new Error("This tool needs web/lib/tailor.js. Add it next to the other files in web/lib/, push, and refresh.");
+      if (!state.cvText.trim()) throw new Error("Upload or paste your CV first (left panel). It is the only source of facts.");
+      const posting = (app.description || c.posting || "").trim();
+      if (posting.length < 120) throw new Error("This role has no posting text to tailor against. Paste the advert into the box above and try again.");
+      const story = (state.styleText || "").trim().split(/\s+/).length >= 150 ? state.styleText.trim() : "";
+      const o = { cv: state.cvText, story, posting, title: app.title, company: app.company };
+      let cv = null, check = null, problems = [];
+      for (let attempt = 1; attempt <= 2; attempt++) {
+        msg.textContent = attempt === 1 ? "Tailoring your CV to this role…" : "Fixing what the checks rejected…";
+        cv = TL.parseTailor(await callGemini(TL.buildTailorPrompt({ ...o, problems })));
+        check = TL.checkTailor(cv, o);
+        if (check.ok) break;
+        problems = check.hard;
+      }
+      let removed = [];
+      if (!check.ok && cv) {
+        const r = TL.repairTailor(cv, o); removed = r.removed; cv = r.cv; check = TL.checkTailor(cv, o);
+      }
+      if (!check.ok) {
+        msg.textContent = "I could not produce a CV I am willing to give you. Nothing was made, so nothing wrong can be sent.";
+        out.appendChild(el("div", { class: "quality-warn", text: "These checks failed twice: " + check.hard.join(" ") }));
+        out.appendChild(el("div", { class: "small", text: "Press the button again, or tell me which one keeps failing." }));
+        return;
+      }
+      const text = TL.renderText(cv);
+      const cmp = TL.compare((a, b, t2) => SC.cvFit(a, b, t2), state.cvText, text, posting, app.title);
+      const verdict = cmp.verdict === "better" ? `The match with this posting rose from ${cmp.before}% to ${cmp.after}%.`
+        : cmp.verdict === "same" ? `The match is unchanged at ${cmp.after}%. The posting asks for things your CV does not say, and none were added.`
+        : cmp.verdict === "worse" ? `The match went DOWN from ${cmp.before}% to ${cmp.after}%, so this version is not better than your original for this role. Use your original.`
+        : "The match could not be measured.";
+      msg.textContent = "Done. " + verdict;
+      out.appendChild(el("div", { class: "small", text: "This match compares your CV with the posting's requirements, years and title. It is not a chance of being hired, and it cannot tell you what the employer will decide." }));
+      if (cmp.detail.length) out.appendChild(el("ul", {}, cmp.detail.map((d) => el("li", { class: "small", text: d }))));
+      if (cmp.gaps.length) out.appendChild(el("div", { class: "note", text: "The posting stresses these and your CV does not mention them. They were NOT added. Put one in only if it is true, in your own words: " + cmp.gaps.join(", ") + "." }));
+      if (cv.notes) out.appendChild(el("div", { class: "small", text: cv.notes }));
+      if (removed.length) out.appendChild(el("div", { class: "note", text: `${removed.length} line${removed.length === 1 ? "" : "s"} that the checks could not support ${removed.length === 1 ? "was" : "were"} removed: ${removed.map((r) => '"' + r.slice(0, 70) + '"').join("; ")}` }));
+      for (const s of check.soft) out.appendChild(el("div", { class: "note", text: "Check: " + s }));
+      out.appendChild(el("pre", { class: "draft-text", text }));
+      const base = `${cv.name} - ${app.title} at ${app.company} CV`.replace(/[\\/:*?"<>|]+/g, "").slice(0, 120);
+      const btns = [
+        el("button", { class: "btn", text: "Copy text", onclick: () => { copyText(text); msg.textContent = "Copied."; } }),
+        el("button", { class: "btn", text: "Save to this role", onclick: () => { app.tailoredCv = text; app.updatedAt = new Date().toISOString(); saveApps(); msg.textContent = "Saved with this role."; } }),
+      ];
+      if (self.Zip) btns.unshift(el("button", { class: "btn", id: "tl-docx", text: "Download Word", onclick: () => downloadBlob(new Blob([TL.toDocx(cv, self.Zip)], { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" }), base + ".docx") }));
+      if (self.PDFLib) btns.unshift(el("button", { class: "btn", id: "tl-pdf", text: "Download PDF", onclick: async () => {
+        try { const r = await TL.toPdf(cv, self.PDFLib); downloadBlob(new Blob([r.bytes], { type: "application/pdf" }), base + ".pdf"); msg.textContent = (r.pages > 2 ? `Saved, but it runs to ${r.pages} pages. ` : "Saved. ") + (r.replaced ? `${r.replaced} character${r.replaced === 1 ? "" : "s"} the PDF font cannot draw ${r.replaced === 1 ? "was" : "were"} shown as "?", so use the Word file for those.` : ""); }
+        catch (e) { msg.textContent = "The PDF could not be made: " + (e.message || e); }
+      } }));
+      out.appendChild(el("div", { class: "row" }, btns));
+      if (!self.PDFLib || !self.Zip) out.appendChild(el("div", { class: "small", text: "The file buttons need web/lib/pdf-lib.min.js and web/lib/zip.js next to the other files in web/lib/." }));
+    } catch (e) { msg.textContent = e.message || String(e); }
+  }
+
+  function openTailorModal(app) {
+    document.getElementById("modal-title").textContent = `Tailor my CV: ${app.title} at ${app.company}`;
+    const body = document.getElementById("modal-body");
+    body.innerHTML = "";
+    const post = (app.description || "").trim().length >= 120 ? null : el("textarea", { id: "tlm-posting", "aria-label": "Posting text", placeholder: "No posting text is saved for this role. Paste the advert here.", style: "min-height:90px" });
+    const msg = el("div", { class: "note", id: "tlm-msg", role: "status" }), out = el("div", { id: "tlm-out" });
+    const go = el("button", { class: "btn", id: "tlm-go", text: "Tailor my CV", onclick: () => tlRun({ msg, out, app, posting: post ? post.value.trim() : "" }) });
+    body.appendChild(el("div", { class: "small", text: "Your CV is reordered and reworded for this posting using only what your CV and your written background already say. A skill, job, number or date you did not give is never added. You get a Word file and a PDF." }));
+    if (post) body.appendChild(post);
+    body.appendChild(el("div", { class: "row" }, [go]));
+    body.appendChild(msg); body.appendChild(out);
+    document.getElementById("modal").classList.add("open");
   }
 
   function renderApps() {
