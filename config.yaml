@@ -11,139 +11,16 @@ titles:
     - Systems Engineer
     - Network Engineer
     - Site Reliability Engineer
-    - Cloud Engineer
-    - Platform Engineer
-    - Kubernetes Engineer
-    - Cloud Architect
-    - Solutions Architect
-    - Virtualization Engineer
-    - OpenShift Engineer
-    - DevSecOps Engineer
-    - Cloud Security Engineer
-    - Network Security Engineer
-    - Infrastructure Security Engineer
-    - Linux Systems Engineer
-    - Linux Administrator
-    - Database Reliability Engineer
-    - Observability Engineer
-    - Storage Engineer
-    - Release Engineer
-    - Automation Engineer
-    - Cloud Infrastructure Engineer
-    - Senior DevOps Engineer
-    - Junior DevOps Engineer
-    - AWS Cloud Engineer
-    - Azure Cloud Engineer
-    - GCP Cloud Engineer
-    - Site Reliability Engineer (SRE)
-    - IT Infrastructure Engineer
     - Systems Administrator
-    - Network & Security Engineer
-    - Telecom Network Engineer
-    - Cloud Operations Engineer
-    - Production Engineer
-    - Build and Release Engineer
-    - CI/CD Engineer
-    - Infrastructure as Code Engineer
-    - Account Manager
     - Helpdesk Technician
-    - Support Specialist
-    - Pre-Sales Engineer
-    - Cloud Network Engineer
-    - Cloud Migration Engineer
-    - FinOps Engineer
-    - Cloud Cost Engineer
-    - Data Infrastructure Engineer
-    - AI/ML Infrastructure Engineer
-    - MLOps Engineer
-    - Windows Systems Administrator
-    - Windows Systems Engineer
-    - Middleware Engineer
-    - Containerization Engineer
-    - Disaster Recovery Engineer
-    - Configuration Management Engineer
-    - Database Administrator
-    - Identity and Access Management Engineer
-    - Edge Computing Engineer
-    - Principal DevOps Engineer
-    - Staff DevOps Engineer
-    - Enterprise Architect
     - Desktop Support Technician
-    - NOC Technician
-    - NOC Engineer
-    - SOC Analyst
-    - Technical Account Manager
-    - Customer Success Manager
-    - Solutions Consultant
-    - IT Asset Manager
-    - Field Service Technician
-    - Principal Cloud Architect
-    - Lead Platform Engineer
-    - Lead Site Reliability Engineer
-    - Principal Infrastructure Engineer
-    - Network Architect
-    - Solutions Engineering Manager
-    - Telecommunications Architect
     - Software Engineer
-    - Senior Software Engineer
-    - Backend Engineer
-    - Full Stack Engineer
     - Frontend Engineer
     - Machine Learning Engineer
     - AI Engineer
     - Data Engineer
     - Data Scientist
-    - Distributed Systems Engineer
-    - Embedded Systems Engineer
-    - Firmware Engineer
-    - Mobile Engineer
-    - iOS Engineer
-    - Android Engineer
-    - Staff Software Engineer
-    - Principal Software Engineer
-    - Engineering Manager
-    - Hardware Engineer
-    - ASIC Design Engineer
-    - FPGA Engineer
-    - Information Security Engineer
-    - Application Security Engineer
-    - Security Architect
-    - Penetration Tester
-    - Cyber Threat Intelligence Analyst
-    - Incident Response Engineer
-    - Chief Information Security Officer
-    - Technical Product Manager
-    - Technical Program Manager
-    - Enterprise Solutions Architect
-    - Field Application Engineer
     - Forward Deployed Engineer
-    - ERP Consultant
-    - SAP Consultant
-    - Registered Nurse
-    - Clinical Nurse Specialist
-    - Executive Chef
-    - Head Chef
-    - Hotel General Manager
-    - Senior Mechanical Engineer
-    - Senior Electrical Engineer
-    - Civil Engineer
-    - Quantitative Analyst
-    - Actuary
-    - Receptionist
-    - Chef
-    - Housekeeper
-    - Sous Chef
-    - Line Cook
-    - Prep Cook
-    - Pastry Chef
-    - Concierge
-    - Front Desk Agent
-    - Night Auditor
-    - Facilities Manager
-    - Maintenance Technician
-    - Room Attendant
-    - Laundry Attendant
-    - Food and Beverage Manager
   # Titles to never show you, even if they match above.
   exclude:
     - UK Citizen Only
@@ -182,6 +59,7 @@ locations:
     - LV
     - PL
     - CZ
+    - BG
   # Countries where you would need a visa. Roles there that state they will
   # not sponsor are hidden; everywhere else the fact is only reported.
   need_sponsorship:
@@ -205,6 +83,7 @@ locations:
     - LV
     - PL
     - CZ
+    - BG
   # Never show roles in these places.
   exclude: []
 
@@ -240,7 +119,7 @@ sources:
     - linkedin
     - workable
   # Limit the bundled list to where you'd actually take the role.
-  countries: [UK, IE, DE, NL, SE, DK, FI, NO, CH, AT, BE, LU, FR, ES, PT, EE, LT, LV, PL, CZ]
+  countries: [UK, IE, DE, NL, SE, DK, FI, NO, CH, AT, BE, LU, FR, ES, PT, EE, LT, LV, PL, CZ, BG]
   # The "only scan what's actually useful" switch -- an employer's own
   # board is read only if that employer matches the UK sponsor register.
   # Searches that return many employers at once (Reed, Adzuna, NHS Jobs,
