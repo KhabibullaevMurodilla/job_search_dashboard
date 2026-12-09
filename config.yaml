@@ -5,22 +5,8 @@
 titles:
   # Roles you want. Matched against the posting title.
   include:
-    - Network Automation Engineer
     - Infrastructure Engineer
-    - DevOps Engineer
-    - Systems Engineer
-    - Network Engineer
     - Site Reliability Engineer
-    - Systems Administrator
-    - Helpdesk Technician
-    - Desktop Support Technician
-    - Software Engineer
-    - Frontend Engineer
-    - Machine Learning Engineer
-    - AI Engineer
-    - Data Engineer
-    - Data Scientist
-    - Forward Deployed Engineer
   # Titles to never show you, even if they match above.
   exclude:
     - UK Citizen Only
@@ -39,21 +25,11 @@ locations:
   # Places you would move to. Scored lower than home, but still shown.
   relocate_to:
     - IE
-    - DE
     - NL
     - GB
     - UK
-    - SE
-    - DK
-    - FI
-    - NO
-    - CH
-    - AT
-    - BE
     - LU
     - FR
-    - ES
-    - PT
     - EE
     - LT
     - LV
@@ -63,21 +39,12 @@ locations:
   # Countries where you would need a visa. Roles there that state they will
   # not sponsor are hidden; everywhere else the fact is only reported.
   need_sponsorship:
-    - UK
     - IE
-    - DE
     - NL
-    - SE
-    - DK
-    - FI
-    - NO
-    - CH
-    - AT
-    - BE
+    - GB
+    - UK
     - LU
     - FR
-    - ES
-    - PT
     - EE
     - LT
     - LV
