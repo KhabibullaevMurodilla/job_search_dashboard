@@ -7,6 +7,20 @@ titles:
   include:
     - Infrastructure Engineer
     - Site Reliability Engineer
+    - Network Engineer
+    - Telecom Network Engineer
+    - IP Core Network Engineer
+    - Network Operations Engineer
+    - NOC Engineer
+    - Data Center Operations Engineer
+    - Linux Systems Administrator
+    - Technical Implementation Engineer
+    - Junior AI Engineer
+    - Junior Machine Learning Engineer
+    - Graduate AI Engineer
+    - Junior Site Reliability Engineer
+    - Associate DevOps Engineer
+    - Junior Data Scientist
   # Titles to never show you, even if they match above.
   exclude:
     - UK Citizen Only
