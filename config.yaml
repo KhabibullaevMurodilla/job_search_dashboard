@@ -21,6 +21,26 @@ titles:
     - Junior Site Reliability Engineer
     - Associate DevOps Engineer
     - Junior Data Scientist
+    - Connectivity Engineer
+    - Transmission Engineer
+    - Optical Network Engineer
+    - Packet Core Engineer
+    - VoIP Engineer
+    - Unified Communications Engineer
+    - Peering Engineer
+    - Edge Network Engineer
+    - Network Observability Engineer
+    - Telemetry Engineer
+    - Infrastructure Automation Engineer
+    - NetDevOps Engineer
+    - Cloud Network Engineer
+    - Virtualization Engineer
+    - Technical Solutions Engineer
+    - Solutions Architect
+    - Pre-Sales Network Engineer
+    - Customer Reliability Engineer
+    - Field Network Engineer
+    - Deployment Engineer
   # Titles to never show you, even if they match above.
   exclude:
     - UK Citizen Only
@@ -29,6 +49,25 @@ titles:
     - US Citizen Only
     - SC Required
     - DV Required
+    - SC clearance
+    - SC cleared
+    - Security Check
+    - DV clearance
+    - DV cleared
+    - Developed Vetting
+    - NPPV
+    - UK eyes only
+    - British citizen only
+    - UK nationals only
+    - Ministry of Defence
+    - MoD
+    - defence sector
+    - defense sector
+    - public sector
+    - 5 years UK residency
+    - 5 years residency
+    - eligible for SC
+    - must hold SC
 
 locations:
   countries:
