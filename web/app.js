@@ -25,6 +25,7 @@
   const AN = self.Answers;
   const OU = self.Outreach;
   const TL = self.Tailor;
+  const RR = self.RoleReading;
 
   const LS = {
     cv: "jr_cv_text",
@@ -236,8 +237,23 @@ copied from the account either. Write in a professional register.`;
     if (brief) prompt += brief;
     const rbl = researchBlock();
     if (rbl) prompt += "\n\n--- the candidate's own research (digest of their theses) ---\n" + rbl + "\n" + RS.rules() + " Mention it only if the role involves research, analysis or modelling, or it clearly supports the role, and then in a clause or two.";
+    // Step one: read what this employer is really after, from the posting and the company notes only. A point
+    // whose quote is not in the posting is dropped. If the reading cannot be trusted the letter is still written,
+    // without it, and the person is told so (readingNote) instead of it passing as if the step had worked.
+    let reading = null, readingNote = "";
+    if (RR) {
+      try {
+        const parsed = RR.parseReading(await callGemini(RR.buildReadingPrompt(app, app.companyNotes)));
+        const checked = RR.checkReading(parsed, app.description, app.companyNotes);
+        if (checked.ok) reading = checked; else readingNote = "The role could not be read reliably (" + checked.error + "), so this letter was written without that step.";
+      } catch (e) {
+        readingNote = "The role reading did not run (" + ((e && e.message) || e) + "), so this letter was written without that step.";
+      }
+      if (reading) prompt += RR.buildBrief(reading);
+    }
     const draft = await callGemini(prompt);
     const q = DC.qualityCheckCoverLetter(draft, state.cvText);
+    if (reading) for (const pr of RR.styleCheck(draft)) { q.problems.push(pr); q.ok = false; }
     const own = brief && letterStyle() !== "classic" ? PFL.corpus(pf) : "";
     if (brief && own) {
       const copiedOwn = DC.sharedNgram(draft, own, 6);
@@ -252,9 +268,10 @@ copied from the account either. Write in a professional register.`;
       if (nums.length) { q.problems.push(`these figures are not in your CV, your account, your answers or the posting, so check them: ${nums.join(", ")}`); q.ok = false; }
     }
     app.coverLetter = draft;
+    app.roleReading = reading ? { points: reading.points, unknown: reading.unknown } : null;
     app.updatedAt = new Date().toISOString();
     saveApps();
-    return { draft, quality: q };
+    return { draft, quality: q, readingNote };
   }
 
   // ---------------------------------------------------------------- UI
@@ -403,6 +420,20 @@ copied from the account either. Write in a professional register.`;
   function setLetterStyle(v) { lsSet(LS.letterStyle, v); const pf = document.getElementById("pf-letter-style"); if (pf && pf.value !== v) pf.value = v; syncLetterHint(); }
   function syncLetterHint() { const h = document.getElementById("pf-letter-hint"); if (h && self.Profile) { const s = self.Profile.LETTER_STYLES.find((x) => x.id === letterStyle()); h.textContent = s ? s.hint : ""; } }
 
+  // What the letter was built around, shown so the person can check it against the posting.
+  function readingBlock(r, id) {
+    if (!r || !Array.isArray(r.points) || !r.points.length || !RR) return null;
+    const rows = [];
+    for (const f of RR.FIELDS) {
+      const ps = r.points.filter((p) => p.field === f.id);
+      if (!ps.length) continue;
+      rows.push(el("div", { class: "small", style: "margin-top:6px" }, [el("strong", { text: f.label + ": " }), el("span", { text: ps.map((p) => p.text).join(" ") })]));
+      for (const p of ps) rows.push(el("div", { class: "small", style: "opacity:.75;margin-left:12px", text: "From the posting: \u201c" + p.quote + "\u201d" }));
+    }
+    if (r.unknown && r.unknown.length) rows.push(el("div", { class: "small", style: "margin-top:6px", text: "The posting does not say: " + r.unknown.join("; ") + "." }));
+    return el("details", { class: "pack", id: id || "reading-box" }, [el("summary", { text: "What this employer is really after (the letter is built around this)" }), ...rows]);
+  }
+
   function letterActions(app) {
     const actions = el("div", { class: "modal-actions" });
     actions.appendChild(el("button", { class: "btn", onclick: () => copyText(app.coverLetter), text: "Copy" }));
@@ -429,19 +460,22 @@ copied from the account either. Write in a professional register.`;
 
     if (app.coverLetter && !force) {
       body.appendChild(el("div", { class: "small", text: "Saved earlier in My applications." }));
+      const rb0 = readingBlock(app.roleReading); if (rb0) body.appendChild(rb0);
       body.appendChild(el("pre", { class: "draft-text", text: app.coverLetter }));
       body.appendChild(letterActions(app));
       return;
     }
     body.appendChild(el("div", { class: "modal-status", text: "Drafting with Gemini… this calls the API directly from your browser with your own key." }));
-    draftForApp(app).then(({ quality }) => {
+    draftForApp(app).then(({ quality, readingNote }) => {
       body.innerHTML = "";
+      if (readingNote) body.appendChild(el("div", { class: "quality-warn", id: "reading-note", text: readingNote }));
       if (!quality.ok) {
         body.appendChild(el("div", { class: "quality-warn" }, [
           el("div", { text: "This draft did not clear every check (lighter checks than the local job-radar tool runs):" }),
           el("ul", {}, quality.problems.map((p) => el("li", { text: p }))),
         ]));
       }
+      const rb1 = readingBlock(app.roleReading); if (rb1) body.appendChild(rb1);
       body.appendChild(el("pre", { class: "draft-text", text: app.coverLetter }));
       body.appendChild(letterActions(app));
       body.appendChild(el("div", { class: "small", text: "Saved in My applications." }));
@@ -728,6 +762,7 @@ copied from the account either. Write in a professional register.`;
 
     const letter = el("div", {}, [el("h4", { text: "Cover letter" })]);
     if (app.coverLetter) {
+      const rbRow = readingBlock(app.roleReading, "reading-row-" + app.id); if (rbRow) letter.appendChild(rbRow);
       letter.appendChild(el("pre", { class: "draft-text", text: app.coverLetter }));
       letter.appendChild(el("div", { class: "row" }, [
         el("button", { class: "btn", onclick: () => copyText(app.coverLetter), text: "Copy" }),
@@ -1002,18 +1037,23 @@ copied from the account either. Write in a professional register.`;
     document.getElementById("modal").classList.add("open");
   }
 
+
   function renderApps() {
     aqFill();
     renderAppDashboard();
     const list = document.getElementById("ap-list");
     list.innerHTML = "";
-    const q = state.apSearch.trim().toLowerCase();
+    // Every word typed must appear somewhere in the title, company, location, status or your notes.
+    const words = state.apSearch.toLowerCase().split(/\s+/).filter(Boolean);
+    const hay = (a) => [a.title, a.company, a.location, a.status, a.notes].filter(Boolean).join(" ").toLowerCase();
     const rows = state.apps.filter((a) =>
       (state.apFilter === "all" || a.status === state.apFilter)
-      && (!q || (a.title + " " + a.company + " " + a.location).toLowerCase().includes(q)))
+      && (!words.length || words.every((w) => hay(a).includes(w))))
       .sort((x, y) => (y.updatedAt || "").localeCompare(x.updatedAt || ""));
     for (const a of rows) list.appendChild(renderAppRow(a));
     if (state.apps.length && !rows.length) list.appendChild(el("div", { class: "empty", text: "No saved role matches that search or status." }));
+    const cnt = document.getElementById("ap-count");
+    if (cnt) cnt.textContent = (words.length || state.apFilter !== "all") && state.apps.length ? `Showing ${rows.length} of ${state.apps.length} saved roles.` : "";
   }
 
   // ------------------------------------------- keep it all locally
