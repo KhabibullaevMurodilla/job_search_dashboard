@@ -26,6 +26,7 @@
   const OU = self.Outreach;
   const TL = self.Tailor;
   const RR = self.RoleReading;
+  const HV = self.HumanVoice;
 
   const LS = {
     cv: "jr_cv_text",
@@ -146,7 +147,7 @@
     const res = await fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }),
+      body: JSON.stringify({ contents: [{ parts: [{ text: HV ? prompt + HV.rules() : prompt }] }] }),
     });
     const json = await res.json().catch(() => ({}));
     if (!res.ok) {
@@ -201,6 +202,21 @@
     });
   }
 
+  // The person's own style for a prompt: measured numbers plus a couple of short passages of their real writing.
+  // Empty until "Your writing" holds enough text to measure.
+  function voiceText(withExcerpts) {
+    const st = myStyle();
+    if (!st) return "";
+    const base = PR.describeStyle(st);
+    if (!withExcerpts) return base;
+    const ex = PR.styleExcerpts(state.styleText, 2, 110);
+    return ex.length ? base + "\nShort passages of their own writing (match the rhythm and word choice, never reuse a sentence):\n" + ex.map((x, i) => `${i + 1}. ${x}`).join("\n") : base;
+  }
+  // Patterns that mark text as machine-written, minus anything the person's own CV or writing or the posting already uses.
+  function voiceProblems(text, extraOwn) {
+    return HV ? HV.problems(text, { own: [state.cvText, state.styleText, extraOwn || ""] }) : [];
+  }
+
   async function draftForApp(app) {
     if (!state.cvText.trim()) {
       throw new Error("Upload or paste your CV first (left panel). The letter "
@@ -240,6 +256,8 @@ copied from the account either. Write in a professional register.`;
     // Step one: read what this employer is really after, from the posting and the company notes only. A point
     // whose quote is not in the posting is dropped. If the reading cannot be trusted the letter is still written,
     // without it, and the person is told so (readingNote) instead of it passing as if the step had worked.
+    const vb = HV ? HV.voiceBlock({ styleText: myStyle() ? PR.describeStyle(myStyle()) : "", excerpts: myStyle() ? PR.styleExcerpts(state.styleText, 2, 110) : [] }) : "";
+    if (vb) prompt += vb;
     let reading = null, readingNote = "";
     if (RR) {
       try {
@@ -254,6 +272,7 @@ copied from the account either. Write in a professional register.`;
     const draft = await callGemini(prompt);
     const q = DC.qualityCheckCoverLetter(draft, state.cvText);
     if (reading) for (const pr of RR.styleCheck(draft)) { q.problems.push(pr); q.ok = false; }
+    for (const pr of voiceProblems(draft, app.description)) { q.problems.push(pr); q.ok = false; }
     const own = brief && letterStyle() !== "classic" ? PFL.corpus(pf) : "";
     if (brief && own) {
       const copiedOwn = DC.sharedNgram(draft, own, 6);
@@ -841,7 +860,7 @@ copied from the account either. Write in a professional register.`;
       const o = {
         question, limit: c.limit || 0,
         title: app ? app.title : "", company: app ? app.company : (c.company || ""),
-        posting, cv: state.cvText, story, styleText: st ? PR.describeStyle(st) : "",
+        posting, cv: state.cvText, story, styleText: st ? voiceText(true) : "",
         profile: self.Profile && state.profile && self.Profile.hasAny(state.profile) ? [self.Profile.block(state.profile), self.Profile.traitsBlock(state.profile)].filter(Boolean).join("\n\n") : "",
         companyNotes: app ? (app.companyNotes || "") : "",
         research: researchBlock(),
@@ -850,6 +869,7 @@ copied from the account either. Write in a professional register.`;
       const raw = await callGemini(AN.buildAnswerPrompt(o));
       const { answer, note } = AN.splitNote(raw);
       const q = AN.checkAnswer(answer, o);
+      for (const pr of voiceProblems(answer, posting)) { q.problems.push(pr); q.ok = false; }
       msg.textContent = q.ok ? `Done: ${q.words} words (limit ${q.limit}). Read it once, and change anything that is not how you would say it.` : `Written (${q.words} words, limit ${q.limit}), but check: ${q.problems.join(" ")}`;
       out.appendChild(el("pre", { class: "draft-text", text: answer }));
       if (note) out.appendChild(el("div", { class: "quality-warn", text: "Add to your background: " + note }));
@@ -905,13 +925,14 @@ copied from the account either. Write in a professional register.`;
       const st = myStyle();
       const o = {
         kind: c.kind, limit: c.limit || 0, recipient: c.recipient, recipientRole: c.recipientRole, previous: c.previous || "",
-        title: app.title, company: app.company, posting, cv: state.cvText, story, styleText: st ? PR.describeStyle(st) : "",
+        title: app.title, company: app.company, posting, cv: state.cvText, story, styleText: st ? voiceText(true) : "",
         profile: self.Profile && state.profile && self.Profile.hasAny(state.profile) ? [self.Profile.block(state.profile), self.Profile.traitsBlock(state.profile)].filter(Boolean).join("\n\n") : "",
         companyNotes: app.companyNotes || "",
       };
       msg.textContent = "Writing from your CV" + (story ? " and your background" : "") + "…";
       const m = OU.parseOutreach(await callGemini(OU.buildOutreachPrompt(o)));
       const q = OU.checkOutreach(m, o);
+      for (const pr of voiceProblems(m.body, posting)) { q.problems.push(pr); q.ok = false; }
       msg.textContent = q.ok ? `Done: ${q.words} words (limit ${q.limit}). Read it once, add the person's name if you have it, and change anything that is not how you would say it.` : `Written (${q.words} words, limit ${q.limit}), but check: ${q.problems.join(" ")}`;
       out.appendChild(el("div", { class: "small", text: "Subject" }));
       out.appendChild(el("pre", { class: "draft-text", text: m.subject || "(none)" }));
