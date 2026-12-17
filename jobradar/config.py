@@ -114,6 +114,10 @@ class Config:
     # and here that means the board is never read at all rather than merely
     # scored low and left visible to check by hand.
     sponsor_focus: bool = False
+    # A text file of employer names, one per line. Each scan finds and
+    # checks a board for every name (see autotargets.py).
+    targets_file: str = ""
+    targets_recheck_days: int = 14
     extra_sources: list[dict] = field(default_factory=list)
     # Reed's jobseeker API is the one source here that needs a credential.
     # Empty means the Reed source is skipped with a message rather than
@@ -398,7 +402,7 @@ KNOWN_KEYS = {
     "cv": {"path"},
     "sources": {"use_bundled", "countries", "extra", "reed_api_key",
                 "adzuna_app_id", "adzuna_app_key", "exclude_platforms",
-                "sponsor_focus"},
+                "sponsor_focus", "targets_file", "targets_recheck_days"},
     "output": {"formats", "dir"},
     "fetch": {"concurrency", "timeout", "retries", "user_agent"},
 }
@@ -924,6 +928,8 @@ def load(path: str | os.PathLike | None = None) -> Config:
         extra_sources=_extra_sources(src.get("extra"), "sources.extra"),
         exclude_platforms=_exclude_platforms(src.get("exclude_platforms")),
         sponsor_focus=_bool(src.get("sponsor_focus", False), "sources.sponsor_focus"),
+        targets_file=str(src.get("targets_file") or "").strip(),
+        targets_recheck_days=_int(src.get("targets_recheck_days"), "sources.targets_recheck_days", 14),
         reed_api_key=_api_key(src.get("reed_api_key"), "REED_API_KEY"),
         adzuna_app_id=_api_key(src.get("adzuna_app_id"), "ADZUNA_APP_ID"),
         adzuna_app_key=_api_key(src.get("adzuna_app_key"), "ADZUNA_APP_KEY"),
