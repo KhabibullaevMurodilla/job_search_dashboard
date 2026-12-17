@@ -46,6 +46,99 @@ titles:
     - POS Implementation Specialist
     - Oracle Opera Support Analyst
     - Technical Support Engineer (Hospitality SaaS)
+    - Engineer
+    - Developer
+    - Analyst
+    - Manager
+    - Consultant
+    - Specialist
+    - Scientist
+    - Architect
+    - Nurse
+    - Chef
+    - Teacher
+    - Technician
+    - Officer
+    - Coordinator
+    - Administrator
+    - Accountant
+    - Auditor
+    - Researcher
+    - Lecturer
+    - Designer
+    - Producer
+    - Planner
+    - Surveyor
+    - Solicitor
+    - Lawyer
+    - Underwriter
+    - Actuary
+    - Economist
+    - Statistician
+    - Pharmacist
+    - Radiographer
+    - Physiotherapist
+    - Therapist
+    - Paramedic
+    - Midwife
+    - Doctor
+    - Dentist
+    - Optometrist
+    - Psychologist
+    - Counsellor
+    - Technologist
+    - Programmer
+    - Tester
+    - Supervisor
+    - Superintendent
+    - Director
+    - Head
+    - Lead
+    - Principal
+    - Executive
+    - Associate
+    - Assistant
+    - Advisor
+    - Adviser
+    - Recruiter
+    - Buyer
+    - Controller
+    - Estimator
+    - Inspector
+    - Electrician
+    - Mechanic
+    - Machinist
+    - Fitter
+    - Welder
+    - Baker
+    - Butcher
+    - Receptionist
+    - Concierge
+    - Housekeeper
+    - Sommelier
+    - Barista
+    - Translator
+    - Editor
+    - Journalist
+    - Writer
+    - Copywriter
+    - Strategist
+    - Trader
+    - Banker
+    - Broker
+    - Paralegal
+    - Librarian
+    - Archivist
+    - Curator
+    - Pilot
+    - Navigator
+    - Operator
+    - Instructor
+    - Trainer
+    - Coach
+    - Tutor
+    - Mentor
+    - Social Worker
   # Titles to never show you, even if they match above.
   exclude:
     - UK Citizen Only
@@ -144,12 +237,12 @@ sources:
     - linkedin
     - workable
   # Limit the bundled list to where you'd actually take the role.
-  countries: [UK, IE, DE, NL, SE, DK, FI, NO, CH, AT, BE, LU, FR, ES, PT, EE, LT, LV, PL, CZ, BG]
+  countries: [UK, GB, IE, NL, LU, FR, EE, LT, LV, PL, CZ, BG]
   # The "only scan what's actually useful" switch -- an employer's own
   # board is read only if that employer matches the UK sponsor register.
   # Searches that return many employers at once (Reed, Adzuna, NHS Jobs,
   # the Workable sweeps) are never affected by this.
-  sponsor_focus: true
+  sponsor_focus: false
   # Boards added by `job-radar discover --add`.
   extra: []
 
