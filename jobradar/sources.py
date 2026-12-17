@@ -359,6 +359,12 @@ def load(cfg: Config, problems: list | None = None,
                 stats["sponsor_focus_before"] = before
                 stats["sponsor_focus_after"] = len(srcs)
 
+    # Employers named in sources.targets_file. Added after the sponsor-focus
+    # filter on purpose: they were chosen by hand, so they are always read.
+    if cfg.targets_file:
+        from . import autotargets
+        srcs.extend(autotargets.boards(cfg, problems=problems, stats=stats))
+
     # The relocation countries too, not just the home one: a search
     # narrowed to where the user already is cannot find the roles that
     # `relocate_to` exists to find.
