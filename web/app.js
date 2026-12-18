@@ -391,7 +391,35 @@ copied from the account either. Write in a professional register.`;
     if (state.tab === "apps") renderApps();
   }
 
+  // The scan tags a role with a country code where it can. "UK" is the scanner's spelling; the
+  // standard code for the same place is GB, which is what the name lookup below needs.
+  function countryName(code) {
+    const c = String(code || "");
+    try { const n = new Intl.DisplayNames(["en"], { type: "region" }).of(c === "UK" ? "GB" : c); if (n && n !== c) return n; } catch (e) { /* not a region code */ }
+    return c;
+  }
+  function renderCountryOptions() {
+    const sel = document.getElementById("country-filter"); if (!sel) return;
+    const counts = new Map();
+    for (const r of state.roles) { const k = r.country || ""; counts.set(k, (counts.get(k) || 0) + 1); }
+    const named = [...counts.entries()].filter(([k]) => k).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+    const sig = JSON.stringify([named, counts.get("") || 0]);
+    if (sel.dataset.sig === sig) return;
+    sel.dataset.sig = sig;
+    sel.textContent = "";
+    const add = (v, t) => sel.appendChild(el("option", { value: v, text: t }));
+    add("any", `All countries (${state.roles.length})`);
+    for (const [k, n] of named) add(k, `${countryName(k)} (${n})`);
+    if (counts.get("")) add("none", `Country not stated (${counts.get("")})`);
+    const have = new Set(["any", ...named.map(([k]) => k), ...(counts.get("") ? ["none"] : [])]);
+    if (!have.has(state.filters.country)) state.filters.country = "any";
+    sel.value = state.filters.country;
+    const note = document.getElementById("country-note");
+    if (note) note.textContent = named.length ? "" : "None of these roles carry a country yet.";
+  }
+
   function render() {
+    renderCountryOptions();
     const list = document.getElementById("role-list");
     list.innerHTML = "";
     const fitOf = (r) => { const f = (state.evalCache.get(r.uid) || {}).cvFit; return f && f.percent != null ? f.percent : null; };
@@ -2100,6 +2128,9 @@ copied from the account either. Write in a professional register.`;
     document.getElementById("status-filter").addEventListener("change", (e) => {
       state.filters.status = e.target.value; render();
     });
+    document.getElementById("country-filter").addEventListener("change", (e) => {
+      state.filters.country = e.target.value; render();
+    });
     document.getElementById("sort-by").addEventListener("change", (e) => {
       state.sortBy = e.target.value; render();
     });
@@ -3059,6 +3090,7 @@ copied from the account either. Write in a professional register.`;
   }
 
   function trSpeak(text) {
+    if (PV && PV.running()) { PV.speak(text).then(faceAfterSpeech); return; }
     if (!tq("tr-speak").checked || !self.speechSynthesis || !self.SpeechSynthesisUtterance) return;
     self.speechSynthesis.cancel();
     const u = new self.SpeechSynthesisUtterance(text); u.lang = "en-GB"; self.speechSynthesis.speak(u);
@@ -3067,12 +3099,14 @@ copied from the account either. Write in a professional register.`;
   function trMic(ta) {
     const SR = self.SpeechRecognition || self.webkitSpeechRecognition;
     if (!SR) return null;
-    const b = el("button", { class: "btn", type: "button", text: "Speak your answer", "aria-pressed": "false" });
+    const b = el("button", { class: "btn", id: "tr-mic", type: "button", text: "Speak your answer", "aria-pressed": "false" });
+    let manual = false;
     b.addEventListener("click", () => {
-      if (rec) { rec.stop(); return; }
-      rec = new SR(); rec.lang = "en-GB"; rec.continuous = true; rec.interimResults = false;
+      if (rec) { manual = true; rec.stop(); return; }
+      manual = false; if (PV && PV.running()) PV.stop();
+      rec = new SR(); rec.lang = "en-GB"; rec.continuous = !(PV && PV.hands()); rec.interimResults = false;
       rec.onresult = (e) => { for (let i = e.resultIndex; i < e.results.length; i++) if (e.results[i].isFinal) ta.value = (ta.value + " " + e.results[i][0].transcript).trim(); };
-      rec.onend = () => { rec = null; b.textContent = "Speak your answer"; b.setAttribute("aria-pressed", "false"); };
+      rec.onend = () => { rec = null; b.textContent = "Speak your answer"; b.setAttribute("aria-pressed", "false"); if (!manual && PV && PV.hands() && ta.value.trim() && round && !round.busy) trSubmit(false, false); };
       rec.onerror = (e) => trMsg("The microphone stopped (" + (e.error || "error") + "). You can type instead.");
       rec.start(); b.textContent = "Stop listening"; b.setAttribute("aria-pressed", "true");
     });
@@ -3178,6 +3212,7 @@ copied from the account either. Write in a professional register.`;
     if (b.lookUp.length) card.appendChild(el("p", { class: "small", text: "Read next (search for): " + b.lookUp.join("; ") }));
     card.appendChild(el("div", { class: "row" }, [
       el("button", { class: "btn", id: "tr-studied", text: it.studied ? "Marked studied: undo" : "Mark as studied", onclick: () => { it.studied = !it.studied; saveTrain(); renderTrain(); } }),
+      el("button", { class: "btn", id: "tr-lesson-read", text: "Have the teacher read this aloud", onclick: () => { mountFace(); if (!PV) { trMsg("The face needs web/lib/presenter.js and web/lib/presenterui.js."); return; } if (!PV.running()) { PV.open(); trMsg("Press Show the face above, then press this button again."); return; } PV.speak(window.Presenter.lessonSpeech(it.topic, it.body)); } }),
       el("button", { class: "btn", id: "tr-lesson-test", text: "Test me on this lesson", onclick: () => trStart("quiz", false, it.topic) }),
       el("button", { class: "btn", text: "Close lesson", onclick: () => { openLesson = null; renderTrain(); } }),
     ]));
@@ -3253,6 +3288,7 @@ copied from the account either. Write in a professional register.`;
   function renderTrainStage() {
     const box = tq("tr-stage"); box.textContent = "";
     trStopClock();
+    if (PV && (!round || round.finished)) PV.stop();
     if (!round) return;
     if (round.finished) return renderTrainSummary(box);
     const it = curItem(), total = round.items.length;
@@ -3344,6 +3380,7 @@ copied from the account either. Write in a professional register.`;
 
   async function trSubmit(timedOut, skip) {
     if (!round || round.busy) return;
+    if (PV) PV.stop();
     const it = curItem(), turn = lastTurn(it), ta = tq("tr-answer");
     turn.a = skip ? "" : (ta ? ta.value.trim() : turn.draft || "");
     round.busy = true; trStopClock(); renderTrainStage();
@@ -3406,6 +3443,24 @@ copied from the account either. Write in a professional register.`;
     box.appendChild(el("div", { class: "row" }, [el("button", { class: "btn", id: "tr-clear", text: "Clear my practice history", onclick: () => { if (window.confirm("Delete all practice scores and readiness maps?")) { state.train = TR.newStats(); openLesson = null; saveTrain(); round = null; renderTrain(); } } })]));
   }
 
+  // ---- face and voice (3D): speaks what the screens above already show; writes and marks nothing itself
+  let pvMounted = false, PV = null;
+  function trTranscript() {
+    const turns = [];
+    if (round) for (const it of round.items) for (const tt of it.turns) { if (tt.q) turns.push({ who: "ai", text: tt.q }); if (tt.a) turns.push({ who: "you", text: tt.a }); }
+    return turns;
+  }
+  function mountFace() {
+    if (pvMounted || !tq("pv-host") || !window.Presenterui || !window.Presenter) return;
+    pvMounted = true;
+    PV = window.Presenterui.mount(tq("pv-host"), { el, transcript: trTranscript, label: () => (round && round.label) || (trCurrent() ? trCurrent().label : "Practice") });
+  }
+  // After the face has asked a question: with hands-free on, listen, then send what was heard.
+  function faceAfterSpeech(spoken) {
+    if (!spoken || !PV || !PV.hands() || !round || round.busy || round.finished) return;
+    const it = round.items[round.idx]; if (!it || it.done || it.mode === "quiz") return;
+    const mic = tq("tr-mic"); if (mic && !rec) mic.click();
+  }
   let nlMounted = false, clMounted = false, ptMounted = false, dlMounted = false, llMounted = false, llH = null, nlH = null, clH = null, ptH = null, dlH = null;
   function renderTrain() {
     if (!tq("tr-target")) return;
@@ -3424,6 +3479,7 @@ copied from the account either. Write in a professional register.`;
     const cur = trCurrent();
     tq("tr-m-defence").hidden = !cur || cur.kind !== "phd";
     tq("tr-speak-wrap").style.display = self.speechSynthesis && self.SpeechSynthesisUtterance ? "flex" : "none";
+    mountFace();
     renderLessons(); renderReadiness(); renderTrainStage(); renderTrainProgress();
   }
 
@@ -3434,6 +3490,7 @@ copied from the account either. Write in a professional register.`;
     tq("tr-m-ready").addEventListener("click", trReadiness);
     for (const m of ["interview", "challenge", "quiz", "defence"]) tq("tr-m-" + m).addEventListener("click", () => trStart(m, false));
     tq("tr-m-drill").addEventListener("click", () => trStart("interview", true));
+    tq("tr-m-face").addEventListener("click", () => { mountFace(); if (!PV) { trMsg("The face needs web/lib/presenter.js and web/lib/presenterui.js. Add them next to the other files in web/lib/, push, and refresh."); return; } PV.open(); });
   }
 
   // ------------------------------------------------ merge and split PDFs
