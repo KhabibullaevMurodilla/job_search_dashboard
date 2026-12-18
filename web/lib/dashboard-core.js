@@ -50,8 +50,10 @@
       if (f.workMode && f.workMode !== "any" && r.work_mode !== f.workMode) {
         return false;
       }
-      if (f.country && f.country !== "any" && r.country !== f.country) {
-        return false;
+      if (f.country && f.country !== "any") {
+        // "none" is roles whose country the scan could not work out. They are kept
+        // out of every named country rather than guessed into one.
+        if (f.country === "none" ? !!r.country : r.country !== f.country) return false;
       }
       if (q) {
         const hay = `${r.title || ""} ${r.company || ""} ${r.location || ""}`
