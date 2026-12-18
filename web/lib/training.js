@@ -427,7 +427,7 @@
     buildQuestionsPrompt, parseItems, buildChallengePrompt, parseChallenges, buildChallengeCheckPrompt, parseCheck,
     buildGradePrompt, parseGrade, honestyFlags, gradeQuiz, itemScore,
     buildCurriculumPrompt, parseCurriculum, buildLessonPrompt, parseLesson, buildLessonCheckPrompt, lessonProgress, normalizeLessons,
-    newStats, recordItem, weakTopics, focusTopics, roundSummary, addSession, normalizeStats, topicKey,
+    newStats, recordItem, weakTopics, focusTopics, roundSummary, addSession, normalizeStats, topicKey, ctxBlock,
   };
   root.Training = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
