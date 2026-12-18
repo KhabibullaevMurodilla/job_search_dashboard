@@ -275,6 +275,7 @@
   .tr-card { border: 1px solid var(--carbon); padding: 12px 14px; margin: 10px 0; max-width: 780px; }
   .tr-card h4 { margin: 0 0 6px; }
   .tr-art { white-space: pre; overflow-x: auto; border: 1px solid var(--carbon); padding: 8px 10px; font-size: 12px; line-height: 1.5; background: rgba(0,0,0,.03); }
+  #pv-face canvas { display: block; }
   .tr-clock { font-weight: 700; font-variant-numeric: tabular-nums; }
   .tr-clock.low { color: var(--caution); }
   .tr-push { border-left: 3px solid var(--carbon); padding-left: 10px; margin: 8px 0; font-weight: 700; }
@@ -361,6 +362,9 @@
         <option value="applied">Applied</option>
         <option value="skipped">Skipped</option>
       </select>
+      <label for="country-filter">Country</label>
+      <select id="country-filter" aria-describedby="country-note"><option value="any">All countries</option></select>
+      <div class="small" id="country-note" role="status"></div>
       <label for="sort-by">Sort by</label>
       <select id="sort-by">
         <option value="score">Score</option>
@@ -531,9 +535,11 @@
           <button class="btn" id="tr-m-quiz">Technical quiz</button>
           <button class="btn" id="tr-m-defence">Proposal defence</button>
           <button class="btn" id="tr-m-drill">Drill my weak spots</button>
+          <button class="btn" id="tr-m-face">Face and voice (3D)</button>
         </div>
         <div class="note" id="tr-msg" role="status"></div>
       </div>
+      <div id="pv-host" hidden></div>
       <div id="tr-lessons"></div>
       <div id="tr-ready"></div>
       <div id="tr-stage"></div>
@@ -651,6 +657,7 @@
 
 <div id="app"></div>
 
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186/build/three.module.js/+esm","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.186/examples/jsm/","talkinghead":"https://cdn.jsdelivr.net/gh/met4citizen/TalkingHead@1.8/modules/talkinghead.mjs"}}</script>
 <script src="./lib/pdf.min.js"></script>
 <script src="./lib/scoring.js"></script>
 <script src="./lib/dashboard-core.js"></script>
@@ -681,6 +688,8 @@
   <script src="./lib/codetasks.js"></script>
   <script src="./lib/coderun.js"></script>
   <script src="./lib/codelabui.js"></script>
+  <script src="./lib/presenter.js"></script>
+  <script src="./lib/presenterui.js"></script>
   <script src="./lib/linuxsh.js"></script>
   <script src="./lib/linuxsvc.js"></script>
   <script src="./lib/linuxlabs.js"></script>
