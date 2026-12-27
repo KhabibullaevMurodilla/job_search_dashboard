@@ -184,13 +184,13 @@
       const applicable = country ? registers.filter((r) => r.country === country) : registers;
       if (!applicable.length) {
         registerNote = country
-          ? `No sponsor register is loaded for ${country} yet — add one if one is publicly available for that country.`
+          ? `No sponsor register is loaded for ${country} yet, add one if one is publicly available for that country.`
           : "Couldn't determine the job's country, and no registers are loaded.";
       } else {
         const found = findRegisterEntry(companyNorm, applicable);
         if (!found) {
           registerScore = 25;
-          registerNote = `No match found for this company on the ${country || applicable[0].country} register loaded. This could mean the company isn't a licensed sponsor there yet, or simply that its registered name differs slightly — worth checking directly rather than ruling it out.`;
+          registerNote = `No match found for this company on the ${country || applicable[0].country} register loaded. This could mean the company isn't a licensed sponsor there yet, or simply that its registered name differs slightly, worth checking directly rather than ruling it out.`;
         } else {
           const { entry, country: foundCountry } = found;
           registerScore = 80;
@@ -200,7 +200,7 @@
             registerNote += " Licence rating: A.";
           } else if (entry.rating === "B") {
             registerScore = 45;
-            registerNote += " Licence rating: B — sponsors with a B rating are sometimes temporarily restricted from assigning new Certificates of Sponsorship while addressing compliance requirements, so it's worth asking the employer directly about current status.";
+            registerNote += " Licence rating: B, sponsors with a B rating are sometimes temporarily restricted from assigning new Certificates of Sponsorship while addressing compliance requirements, so it's worth asking the employer directly about current status.";
           }
           if (entry.route) {
             const roleLooksPermanent = !/(intern|seasonal|temporary|placement)/i.test(job.title || "");
@@ -230,15 +230,15 @@
         subDetails.push(`Advertised salary (~£${salary.toLocaleString()}) clears the general £${UK_SALARY_GENERAL.toLocaleString()} threshold.`);
       } else if (salary >= floor) {
         salaryScore = 70;
-        subDetails.push(`Advertised salary (~£${salary.toLocaleString()}) is below the general threshold but may clear a discounted floor (~£${floor.toLocaleString()}) — confirm which applies.`);
+        subDetails.push(`Advertised salary (~£${salary.toLocaleString()}) is below the general threshold but may clear a discounted floor (~£${floor.toLocaleString()}), confirm which applies.`);
       } else {
         salaryScore = 15;
-        subDetails.push(`Advertised salary (~£${salary.toLocaleString()}) appears below even the discounted Skilled Worker floors — this role likely isn't sponsorable as priced. Always check the specific occupation's "going rate" too.`);
+        subDetails.push(`Advertised salary (~£${salary.toLocaleString()}) appears below even the discounted Skilled Worker floors, this role likely isn't sponsorable as priced. Always check the specific occupation's "going rate" too.`);
       }
     } else if (country === "UK") {
       subDetails.push("No salary figure found in the posting to check against the visa threshold.");
     } else if (country) {
-      subDetails.push(`Salary-threshold checking is only implemented for the UK so far — ${country} has its own rules not modeled here.`);
+      subDetails.push(`Salary-threshold checking is only implemented for the UK so far, ${country} has its own rules not modeled here.`);
     }
 
     let languageScore = null;
@@ -252,12 +252,12 @@
     let seniorityScore = null;
     if (entryPhrase) {
       seniorityScore = 35;
-      subDetails.push(`This reads as an entry-level/graduate/junior role ("${entryPhrase}"). Employers sponsor these less often on average, purely for cost and process reasons — it doesn't mean this specific one won't.`);
+      subDetails.push(`This reads as an entry-level/graduate/junior role ("${entryPhrase}"). Employers sponsor these less often on average, purely for cost and process reasons, it doesn't mean this specific one won't.`);
     }
 
     const largePhrase = LARGE_EMPLOYER_PHRASES.find((p) => desc.includes(p));
     if (largePhrase) {
-      subDetails.push(`The posting suggests a larger or multinational employer ("${largePhrase}"), and bigger employers more often have existing sponsorship infrastructure — a loose statistical tendency, not a guarantee for this role.`);
+      subDetails.push(`The posting suggests a larger or multinational employer ("${largePhrase}"), and bigger employers more often have existing sponsorship infrastructure, a loose statistical tendency, not a guarantee for this role.`);
     }
 
     const parts = [[registerScore, 0.40], [salaryScore, 0.30], [languageScore, 0.15], [seniorityScore, 0.15]]
@@ -293,7 +293,7 @@
     let reason = "No notable red-flag phrasing spotted in the text.";
     if (found.length) {
       percent -= 35 * found.length;
-      reason = `This posting includes phrasing sometimes seen in lower-quality or fraudulent listings (e.g. "${found[0]}"). This is not proof of anything wrong — plenty of genuine postings use ordinary business language that happens to overlap — but it's worth verifying details directly with the employer before sharing personal or financial information.`;
+      reason = `This posting includes phrasing sometimes seen in lower-quality or fraudulent listings (e.g. "${found[0]}"). This is not proof of anything wrong, plenty of genuine postings use ordinary business language that happens to overlap, but it's worth verifying details directly with the employer before sharing personal or financial information.`;
     }
     if (foundUrgency.length) {
       percent -= 10;
@@ -306,7 +306,7 @@
   function descriptionQuality(description) {
     const desc = description || "";
     if (!desc.trim()) return { percent: null, reason: "No description text available." };
-    if (desc.length < 200) return { percent: 30, reason: "The description is on the short side, so there's less here to evaluate — that's true of some genuine postings too, just worth reading the full listing directly." };
+    if (desc.length < 200) return { percent: 30, reason: "The description is on the short side, so there's less here to evaluate, that's true of some genuine postings too, just worth reading the full listing directly." };
     if (desc.length > 800) return { percent: 90, reason: "Description is detailed, consistent with a genuine posting." };
     return { percent: 65, reason: "Description length is unremarkable." };
   }
@@ -319,30 +319,30 @@
     const flags = [];
     if (cvMeta.method === "pdf" && cvMeta.avgCharsPerPage !== null && cvMeta.avgCharsPerPage !== undefined
       && cvMeta.avgCharsPerPage < 100) {
-      flags.push({ severity: "critical", text: "This PDF looks like it may be a scanned image rather than searchable text. Many ATS platforms can't read image-based PDFs at all — this is often an instant rejection regardless of your actual experience. A text-based PDF or Word (.docx) file is much safer." });
+      flags.push({ severity: "critical", text: "This PDF looks like it may be a scanned image rather than searchable text. Many ATS platforms can't read image-based PDFs at all, this is often an instant rejection regardless of your actual experience. A text-based PDF or Word (.docx) file is much safer." });
     }
     const hasEmail = /[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/i.test(cvText);
     if (!hasEmail) {
-      flags.push({ severity: "critical", text: "Couldn't find an email address in the extracted text — ATS platforms rely on this to file your application, so this can also mean it never reaches a person." });
+      flags.push({ severity: "critical", text: "Couldn't find an email address in the extracted text, ATS platforms rely on this to file your application, so this can also mean it never reaches a person." });
     }
     if (cvText.length < 300) {
-      flags.push({ severity: "warning", text: "The extracted text is quite short — worth double-checking the file uploaded correctly and includes your full CV." });
+      flags.push({ severity: "warning", text: "The extracted text is quite short, worth double-checking the file uploaded correctly and includes your full CV." });
     } else if (cvText.length > 20000) {
-      flags.push({ severity: "warning", text: "This is a long document — some ATS platforms truncate very long CVs, so details near the end could be missed." });
+      flags.push({ severity: "warning", text: "This is a long document, some ATS platforms truncate very long CVs, so details near the end could be missed." });
     }
     const lower = cvText.toLowerCase();
     const sections = [["experience", /\b(experience|employment history|work history)\b/],
       ["education", /\beducation\b/], ["skills", /\bskills\b/]];
     for (const [label, pattern] of sections) {
       if (!pattern.test(lower)) {
-        flags.push({ severity: "warning", text: `Couldn't find a clearly labeled "${label}" section — standard headings help both ATS parsers and human reviewers scan a CV quickly.` });
+        flags.push({ severity: "warning", text: `Couldn't find a clearly labeled "${label}" section, standard headings help both ATS parsers and human reviewers scan a CV quickly.` });
       }
     }
     const lines = cvText.split("\n");
     const linesWithGaps = lines.filter((l) => /\S {4,}\S/.test(l.trim())).length;
     const totalLines = Math.max(1, lines.filter((l) => l.trim()).length);
     if (linesWithGaps / totalLines > 0.15) {
-      flags.push({ severity: "warning", text: "The text extraction suggests this CV may use multi-column layout or tables. Many ATS parsers read these out of order or drop content entirely — a single-column layout is the safest bet." });
+      flags.push({ severity: "warning", text: "The text extraction suggests this CV may use multi-column layout or tables. Many ATS parsers read these out of order or drop content entirely, a single-column layout is the safest bet." });
     }
     const hasCritical = flags.some((f) => f.severity === "critical");
     return { hasCv: true, ready: !hasCritical, flags };
@@ -475,8 +475,8 @@
     const reason = percent >= 65
       ? `Good overall fit with your CV. ${subDetails[0]}`
       : percent <= 35
-        ? `This may not be a strong fit based on your CV — worth deciding if it's worth the time to apply. ${subDetails[0]}`
-        : `Partial fit — worth a closer read of the full posting. ${subDetails[0]}`;
+        ? `This may not be a strong fit based on your CV, worth deciding if it's worth the time to apply. ${subDetails[0]}`
+        : `Partial fit, worth a closer read of the full posting. ${subDetails[0]}`;
 
     return { percent, reason, subDetails };
   }
@@ -512,7 +512,7 @@
 
     let recVerdict, recExplanation, worthApplying;
     if (sponsor.explicitNoSponsor) {
-      recVerdict = "Probably skip — unless you don't need sponsorship";
+      recVerdict = "Probably skip, unless you don't need sponsorship";
       recExplanation = "The posting states outright that sponsorship isn't available. Everything else about fit or legitimacy is secondary to this unless your circumstances don't require sponsorship.";
       worthApplying = 5;
     } else if (atsCritical) {
@@ -525,7 +525,7 @@
       worthApplying = blended !== null ? Math.min(blended, 35) : 35;
     } else if (cv.percent !== null && cv.percent < 25) {
       recVerdict = "Probably not a strong use of your time";
-      recExplanation = "Based on the required skills and experience in the posting, this doesn't look like a close match for your CV — that's a bigger factor than how legitimate or sponsorable the posting is.";
+      recExplanation = "Based on the required skills and experience in the posting, this doesn't look like a close match for your CV, that's a bigger factor than how legitimate or sponsorable the posting is.";
       worthApplying = blended !== null ? Math.min(blended, 30) : 30;
     } else if (legPercent === null && cv.percent === null) {
       recVerdict = "Not enough information yet";
@@ -537,15 +537,15 @@
       if (legTier === "high" && fitTier === "high") {
         recVerdict = "Worth applying"; recExplanation = "Both the legitimacy/sponsorability picture and your CV fit look solid.";
       } else if (legTier === "high" && fitTier === "medium") {
-        recVerdict = "Worth a shot"; recExplanation = "Legitimacy and sponsorability look solid; your CV fit is partial — worth tailoring your application to the required skills before applying.";
+        recVerdict = "Worth a shot"; recExplanation = "Legitimacy and sponsorability look solid; your CV fit is partial, worth tailoring your application to the required skills before applying.";
       } else if (legTier === "medium" && fitTier === "high") {
-        recVerdict = "Good fit — verify sponsorship details first"; recExplanation = "Your CV fits well, but double-check the sponsorship/legitimacy details directly with the employer before investing time.";
+        recVerdict = "Good fit, verify sponsorship details first"; recExplanation = "Your CV fits well, but double-check the sponsorship/legitimacy details directly with the employer before investing time.";
       } else if (fitTier === "unknown") {
         recVerdict = "Add your CV for a personalized read"; recExplanation = "Legitimacy looks reasonable so far, but a fit assessment needs your CV.";
       } else if (legTier === "unknown") {
         recVerdict = "Add a sponsor register for a fuller picture"; recExplanation = "CV fit is assessed, but sponsorship legitimacy needs the UK register to have loaded.";
       } else {
-        recVerdict = "Mixed signals — read the full posting carefully"; recExplanation = "Neither legitimacy nor fit stands out clearly either way — worth reading the full posting yourself before deciding.";
+        recVerdict = "Mixed signals, read the full posting carefully"; recExplanation = "Neither legitimacy nor fit stands out clearly either way, worth reading the full posting yourself before deciding.";
       }
       worthApplying = blended;
       if (atsWarningsOnly && worthApplying !== null) {
@@ -669,7 +669,7 @@
         m = pageText.match(/href="([^"]+\.csv)"/i);
         csvUrl = m ? m[1] : null;
       }
-      if (!csvUrl) throw new Error("couldn't find the CSV link on the GOV.UK page — layout may have changed");
+      if (!csvUrl) throw new Error("couldn't find the CSV link on the GOV.UK page, layout may have changed");
       const csvResp = await fetch(csvUrl, { credentials: "omit" });
       if (!csvResp.ok) throw new Error(`CSV fetch failed: ${csvResp.status}`);
       const csvText = await csvResp.text();
