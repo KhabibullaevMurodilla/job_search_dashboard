@@ -7,26 +7,26 @@
   "use strict";
   const clip = (s, n) => { s = String(s == null ? "" : s); return s.length > n ? s.slice(0, n) : s; };
 
-  // `avatar` is the file name of a sample 3D model shipped with TalkingHead. `gender` only steers the voice.
+  // One face only: a woman with glasses (the "brunette-t" sample model shipped with TalkingHead).
+  // `gender` only steers the voice. The label is a role, so it cannot clash with a real person.
   const PERSONAS = [
-    { id: "recruiter", label: "Recruiter", avatar: "brunette", gender: "f", pitch: 1.05 },
-    { id: "manager", label: "Hiring manager", avatar: "avaturn", gender: "f", pitch: 1 },
-    { id: "techlead", label: "Technical lead", avatar: "avatarsdk", gender: "m", pitch: 0.92 },
-    { id: "panel", label: "Sceptical panel member", avatar: "brunette-t", gender: "f", pitch: 1 },
-    { id: "teacher", label: "Patient teacher", avatar: "avaturn", gender: "f", pitch: 1 },
-    { id: "tutor", label: "Demanding tutor", avatar: "avatarsdk", gender: "m", pitch: 0.92 },
+    { id: "partner", label: "Practice partner", avatar: "brunette-t", gender: "f", pitch: 1 },
   ];
-  const personaFor = (id) => PERSONAS.find((p) => p.id === id) || PERSONAS[0];
+  const personaFor = () => PERSONAS[0];
 
-  // ---- matching a voice to a face. Browsers expose voices by name and language, and not by
+  // ---- matching a voice to the face. Browsers expose voices by name and language, and not by
   // gender, so this goes by the names the common voices carry. A voice is only ever a
   // suggestion: the person can pick another, and a pitch nudge covers the case where none matches.
-  const FEMALE = /\b(female|woman|sonia|libby|maisie|hazel|susan|zira|samantha|serena|kate|fiona|karen|moira|tessa|jenny|aria|emma|amy|joanna|olivia|natasha|clara|ava|libby)\b/i;
-  const MALE = /\b(male|man|ryan|thomas|george|daniel|oliver|alex|david|mark|guy|james|fred|arthur|rishi|brian|liam|william|christopher|eric|roger|steffan)\b/i;
-  function voiceScore(v, gender) {
-    const name = String(v && v.name || ""), lang = String(v && v.lang || "");
+  const FEMALE = /\b(female|woman|sonia|libby|maisie|hazel|susan|zira|samantha|serena|kate|fiona|karen|moira|tessa|jenny|aria|emma|amy|joanna|olivia|natasha|clara|ava|anna|helena|katja|elena|svetlana|dariya|madina|amelie|marie|paulina|monica|paola|elsa|isabella|francesca|yuna|kyoko|nanami|xiaoxiao|huihui|hanhan|zosia|ioana|lekha|heera|laura|sara|lucia|ines|joana|vicki|petra)\b/i;
+  const MALE = /\b(male|man|ryan|thomas|george|daniel|oliver|alex|david|mark|guy|james|fred|arthur|rishi|brian|liam|william|christopher|eric|roger|steffan|stefan|killian|jorge|pablo|diego|jean|henri|ichiro|keita|ravi|hemant|sultan)\b/i;
+  // lang: a BCP-47 tag such as "de-DE". Empty means English.
+  const prefix = (lang) => String(lang || "en").slice(0, 2).toLowerCase();
+  function voiceScore(v, gender, lang) {
+    const name = String(v && v.name || ""), vl = String(v && v.lang || "").replace("_", "-");
+    const want = String(lang || "en-GB").replace("_", "-");
     let s = 0;
-    if (/^en[-_]GB$/i.test(lang) || /UK|British/i.test(name)) s += 6; else if (/^en/i.test(lang)) s += 2; else return -100;
+    if (vl.toLowerCase().slice(0, 2) !== prefix(lang)) return -100;
+    if (vl.toLowerCase() === want.toLowerCase() || (!lang && (/^en-GB$/i.test(vl) || /UK|British/i.test(name)))) s += 6; else s += 2;
     if (/natural|neural|online|enhanced|premium/i.test(name)) s += 3;
     const f = FEMALE.test(name), m = MALE.test(name);
     // the word "male" is inside "female", so a name with both is the female one
@@ -35,18 +35,26 @@
     else s += isM ? 8 : isF ? -8 : 0;
     return s;
   }
-  function pickVoice(voices, persona) {
-    const list = (voices || []).filter((v) => /^en/i.test(String(v.lang || "")));
+  // Returns { voice, pitch, matched }. With no voice for the language, voice is null.
+  function pickVoice(voices, persona, lang) {
+    const list = (voices || []).filter((v) => String(v.lang || "").replace("_", "-").toLowerCase().slice(0, 2) === prefix(lang));
     if (!list.length) return { voice: null, pitch: persona ? persona.pitch : 1, matched: false };
     const g = persona ? persona.gender : "f";
     let best = null, bs = -1e9;
-    for (const v of list) { const s = voiceScore(v, g); if (s > bs) { bs = s; best = v; } }
+    for (const v of list) { const s = voiceScore(v, g, lang); if (s > bs) { bs = s; best = v; } }
     const name = String(best.name || "");
     const matched = g === "f" ? FEMALE.test(name) : MALE.test(name) && !FEMALE.test(name);
     // when the name does not say who the voice is, lean the pitch toward the face instead
     return { voice: best, pitch: matched ? 1 : (persona ? persona.pitch : 1), matched };
   }
 
+  // Short things a person says while they think, spoken the moment an answer is sent so the wait
+  // is not silent. Plain words, no scripted praise, and nothing that judges the answer.
+  const ACKS = ["Mm-hm.", "Okay.", "Right.", "I see.", "Okay, let me think about that.", "Hmm, okay.", "Alright."];
+  function pickAck(last, rnd) {
+    const pool = ACKS.filter((a) => a !== last);
+    return pool[Math.floor((typeof rnd === "function" ? rnd() : Math.random()) * pool.length) % pool.length];
+  }
 
   // Browsers cut off a long utterance after roughly fifteen seconds, so text is spoken in short pieces.
   function chunks(text, max) {
@@ -109,7 +117,7 @@
 
 
 
-  const api = { PERSONAS, personaFor, pickVoice, voiceScore, chunks, lessonSpeech, speakMs, fileStamp, transcriptText, pickMime, extFor };
+  const api = { PERSONAS, personaFor, pickVoice, ACKS, pickAck, voiceScore, chunks, lessonSpeech, speakMs, fileStamp, transcriptText, pickMime, extFor };
   root.Presenter = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof self !== "undefined" ? self : this);
