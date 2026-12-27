@@ -501,7 +501,7 @@ copied from the account either. Write in a professional register.`;
   function openLetterModal(app, force) {
     const modal = document.getElementById("modal");
     const body = document.getElementById("modal-body");
-    document.getElementById("modal-title").textContent = `Cover letter draft — ${app.title}`;
+    document.getElementById("modal-title").textContent = `Cover letter draft: ${app.title}`;
     body.innerHTML = "";
     modal.classList.add("open");
 
@@ -597,6 +597,7 @@ copied from the account either. Write in a professional register.`;
       document.getElementById("view-" + t).hidden = t !== name;
     }
     document.getElementById("panel-filters").hidden = name !== "roles";
+    dockFace(name);
     if (name === "apps") renderApps();
     if (name === "phd") renderPhd();
     if (name === "docs") renderDocs();
@@ -2390,7 +2391,7 @@ copied from the account either. Write in a professional register.`;
   function voiceFor(tag) {
     try { if (!tag || !self.speechSynthesis || !self.SpeechSynthesisUtterance) return false; const p = tag.slice(0, 2).toLowerCase(); return (self.speechSynthesis.getVoices() || []).some((v) => String(v.lang || "").toLowerCase().startsWith(p)); } catch (e) { return false; }
   }
-  function say(text, tag) { try { self.speechSynthesis.cancel(); const u = new self.SpeechSynthesisUtterance(text); if (tag) u.lang = tag; self.speechSynthesis.speak(u); } catch (e) { /* no voice */ } }
+  function say(text, tag) { if (PV && PV.running()) { PV.speak(text, { lang: tag || "" }); return; } try { self.speechSynthesis.cancel(); const u = new self.SpeechSynthesisUtterance(text); if (tag) u.lang = tag; self.speechSynthesis.speak(u); } catch (e) { /* no voice */ } }
   const recogClass = () => self.SpeechRecognition || self.webkitSpeechRecognition || null;
   const hearBtn = (text, tag) => el("button", { class: "btn", type: "button", "aria-label": "Hear it: " + text, text: "Hear it", onclick: () => say(text, tag) });
 
@@ -2946,7 +2947,7 @@ copied from the account either. Write in a professional register.`;
     box.appendChild(inp);
     const rowb = el("div", { class: "row" }, [send]);
     if (sug) rowb.appendChild(el("button", { class: "btn", id: "fx-hint", type: "button", "aria-expanded": "false", text: "Give me ideas", onclick: (e) => { sug.hidden = !sug.hidden; e.target.setAttribute("aria-expanded", sug.hidden ? "false" : "true"); } }));
-    const RC = recogClass(); if (RC && c.tag) rowb.appendChild(el("button", { class: "btn", id: "fx-mic", type: "button", text: "Speak", onclick: () => { try { const r = new RC(); r.lang = c.tag; r.interimResults = false; r.onresult = (e) => { inp.value = (e.results[0][0] || {}).transcript || ""; inp.focus(); }; r.start(); } catch (e) { lgMsg("Speech recognition is not available here."); } } }));
+    const RC = recogClass(); if (RC && c.tag) rowb.appendChild(el("button", { class: "btn", id: "fx-mic", type: "button", text: "Speak", onclick: () => { try { const r = new RC(); r.lang = c.tag; r.interimResults = false; r.onresult = (e) => { inp.value = (e.results[0][0] || {}).transcript || ""; inp.focus(); if (PV && PV.hands() && inp.value.trim()) lgTalkSend(c); }; r.start(); } catch (e) { lgMsg("Speech recognition is not available here."); } } }));
     rowb.appendChild(el("button", { class: "btn", id: "fx-end", type: "button", text: "Finish conversation", onclick: () => lgTalkEnd(c) }));
     box.appendChild(rowb); if (sug) box.appendChild(sug);
     if (t.done) { box.textContent = ""; box.appendChild(el("div", { class: "tr-card", id: "fx-talk-sum" }, [el("h3", { text: "Conversation finished" }), el("p", { text: `${t.turns} message${t.turns === 1 ? "" : "s"}, ${t.clean} without a mistake. +${t.xp} XP.` }), t.newMist ? el("p", { text: `${t.newMist} mistake${t.newMist === 1 ? "" : "s"} saved for practice.` }) : null, ...badgeLines(t.badges), el("div", { class: "row" }, [el("button", { class: "btn", text: "Back", onclick: () => fxHome() })])].filter(Boolean))); }
@@ -2960,11 +2961,14 @@ copied from the account either. Write in a professional register.`;
       fxRun = { kind: "talk", scenario, history: [{ role: "partner", text: p.reply.target, roman: p.reply.roman, meaning: p.reply.meaning, suggestions: p.suggestions }], turns: 0, clean: 0, xp: 0, newMist: 0, done: false };
       lgMsg("");
     });
+    lgFaceSay(c);
   }
   async function lgTalkSend(c) {
     const t = fxRun; if (!t || t.kind !== "talk" || t.done || lgBusy) return;
     const said = (lg("fx-say").value || "").trim(); if (!said) { lgMsg("Write something first."); return; }
     const msg = { role: "user", text: said, correction: null, checked: false }; t.history.push(msg);
+    const sentAt = t.history.length;
+    if (PV && PV.running()) PV.think(false);
     await fxBusy("", async () => {
       try {
         fxNeed(c);
@@ -2977,6 +2981,7 @@ copied from the account either. Write in a professional register.`;
         t.history.push({ role: "partner", text: p.reply.target, roman: p.reply.roman, meaning: p.reply.meaning, suggestions: p.suggestions }); t.draft = "";
       } catch (e) { t.history.pop(); t.draft = said; throw e; }
     });
+    if (t.history.length > sentAt && t.history[t.history.length - 1].role === "partner") lgFaceSay(c); else if (PV) PV.settle();
   }
   function lgTalkEnd(c) {
     const t = fxRun; if (!t || t.kind !== "talk" || t.done) return;
@@ -3055,6 +3060,7 @@ copied from the account either. Write in a professional register.`;
     const lv = lg("lg-level"); LG.LEVELS.forEach((l) => lv.appendChild(el("option", { value: l, text: l })));
     const gl = lg("lg-goal"); LG.GOALS.forEach((g) => gl.appendChild(el("option", { value: g.id, text: g.label })));
     lg("lg-create").addEventListener("click", lgCreate);
+    lg("lg-m-face").addEventListener("click", lgOpenFace);
     lg("lg-learn").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); lgCreate(); } });
     renderLang();
   }
@@ -3380,7 +3386,7 @@ copied from the account either. Write in a professional register.`;
 
   async function trSubmit(timedOut, skip) {
     if (!round || round.busy) return;
-    if (PV) PV.stop();
+    if (PV) { if (PV.running()) PV.think(true); else PV.stop(); }
     const it = curItem(), turn = lastTurn(it), ta = tq("tr-answer");
     turn.a = skip ? "" : (ta ? ta.value.trim() : turn.draft || "");
     round.busy = true; trStopClock(); renderTrainStage();
@@ -3394,7 +3400,7 @@ copied from the account either. Write in a professional register.`;
       if (g.followUp && left > 0) it.turns.push({ q: g.followUp, a: "", grade: null });
       else { it.done = true; it.score = TR.itemScore(it.turns); }
       trMsg("");
-    } catch (e) { trMsg(e.message || String(e)); }
+    } catch (e) { trMsg(e.message || String(e)); if (PV) PV.settle(); }
     round.busy = false; renderTrainStage();
   }
 
@@ -3445,7 +3451,13 @@ copied from the account either. Write in a professional register.`;
 
   // ---- face and voice (3D): speaks what the screens above already show; writes and marks nothing itself
   let pvMounted = false, PV = null;
+  function lgTranscript() {
+    const t = fxRun, turns = [];
+    if (t && t.kind === "talk") for (const m of t.history) turns.push({ who: m.role === "partner" ? "ai" : "you", text: m.text });
+    return turns;
+  }
   function trTranscript() {
+    if (state.tab === "lang") return lgTranscript();
     const turns = [];
     if (round) for (const it of round.items) for (const tt of it.turns) { if (tt.q) turns.push({ who: "ai", text: tt.q }); if (tt.a) turns.push({ who: "you", text: tt.a }); }
     return turns;
@@ -3453,7 +3465,21 @@ copied from the account either. Write in a professional register.`;
   function mountFace() {
     if (pvMounted || !tq("pv-host") || !window.Presenterui || !window.Presenter) return;
     pvMounted = true;
-    PV = window.Presenterui.mount(tq("pv-host"), { el, transcript: trTranscript, label: () => (round && round.label) || (trCurrent() ? trCurrent().label : "Practice") });
+    PV = window.Presenterui.mount(tq("pv-host"), { el, transcript: trTranscript, label: () => (state.tab === "lang" ? "Language practice" : (round && round.label) || (trCurrent() ? trCurrent().label : "Practice")) });
+  }
+  // One face, shown in the tab that is open: it is moved next to that tab's controls.
+  function dockFace(name) {
+    const host = document.getElementById("pv-host"); if (!host) return;
+    const slot = document.getElementById(name === "lang" ? "pv-slot-lang" : name === "train" ? "pv-slot-train" : "");
+    if (slot && host.parentNode !== slot) { slot.appendChild(host); try { window.dispatchEvent(new window.Event("resize")); } catch (e) { /* ignore */ } }
+  }
+  function lgOpenFace() { mountFace(); if (!PV) { lgMsg("The face needs web/lib/presenter.js and web/lib/presenterui.js. Add them next to the other files in web/lib/, push, and refresh."); return; } dockFace("lang"); PV.open(); }
+  // The partner's newest message, spoken in the course language; hands-free then listens and sends.
+  function lgFaceSay(c) {
+    if (!PV || !PV.running()) return;
+    const t = fxRun; if (!t || t.kind !== "talk" || t.done) return;
+    const m = t.history[t.history.length - 1]; if (!m || m.role !== "partner") return;
+    PV.speak(m.text, { lang: c.tag || "" }).then((ok) => { if (ok && PV.hands() && !lgBusy) { const mic = lg("fx-mic"); if (mic) mic.click(); } });
   }
   // After the face has asked a question: with hands-free on, listen, then send what was heard.
   function faceAfterSpeech(spoken) {
