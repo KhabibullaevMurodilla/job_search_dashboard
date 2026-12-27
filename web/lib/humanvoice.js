@@ -14,7 +14,11 @@
  * the significance of", "reflecting the continued relevance of"); vague marketing language; lists, emojis and em
  * dashes; leftovers such as prompts and "cheery sycophantic replies". The rest was added from memory of the guide
  * (vague attribution, false ranges, filler, stacked transitions, closing summaries, markup residue) and from
- * ordinary cover letter clichés, which are not from the guide. The guide itself says its signs are not a ban on words
+ * ordinary cover letter clichés, which are not from the guide. A later pass read the guide's current search summaries
+ * (it says the commonest signs in new text are markdown, hedging disclaimers about source availability and vague
+ * expressions of connection, and its talk page lists process narration, summary-shaped headings, an hourglass
+ * shape, nouns acting like people, curly quotes and invisible characters); those are the "process", "hedge",
+ * "connection", "agent", "shape" and invisible-character entries. The wording of each regex is mine, not the guide's. The guide itself says its signs are not a ban on words
  * and are weak on their own, so every finding here is a warning to look at, never a block, and a phrase that is in
  * the person's own CV, writing or the posting is not flagged.
  *
@@ -65,6 +69,14 @@
     ["transitions", "two or more 'from X to Y' ranges", /\bfrom [a-z][a-z' -]{2,34} to [a-z][a-z' -]{2,34}\b/gi, 1, false],
     ["triplets", "three or more lists of exactly three single words", /\b[a-z]{3,}, [a-z]{3,},? and [a-z]{3,}\b/gi, 2, false],
 
+    // Narrating the work, and hedging about what was available
+    ["process", "narrating the process (after reviewing, upon closer analysis, based on the information provided)", /\b(?:after (?:carefully |thoroughly )?(?:reviewing|analy[sz]ing|examining|considering)|upon (?:closer |further |careful )?(?:review|analysis|inspection|reflection|examination)|based on (?:the|my) (?:information|details|text|documents?|sources?|context) (?:provided|available|given|supplied)|having (?:carefully )?(?:reviewed|analy[sz]ed|considered))\b/gi, 0, false],
+    ["hedge", "hedging about sources or missing detail (limited information, I could not find, details are scarce)", /\b(?:(?:limited|scarce|little|no) (?:information|details?|sources?|data) (?:is |are )?(?:available|provided|found)|I (?:could not|couldn['’]t|was unable to|cannot|can['’]t) (?:find|verify|confirm)\b|not (?:widely|publicly|readily) (?:documented|available|known)|while (?:specific )?details (?:are|remain) (?:limited|scarce|unclear))/gi, 0, false],
+    ["connection", "a vague claim of connection (resonates with me, deeply connected, aligns with my values)", /\b(?:resonates? (?:deeply |strongly )?with (?:me|my)|(?:deeply|strongly|personally) (?:connected|drawn|aligned)|aligns? (?:closely |perfectly |well )?with my (?:values|goals|passion|mission|vision|aspirations)|a (?:deep|strong|personal) (?:connection|affinity) (?:to|with))\b/gi, 0, false],
+    ["agent", "things that talk or act like people (tells a story, speaks volumes, paints a picture)", /\b(?:tells? (?:a|the) (?:story|tale)|speaks? volumes|paints? (?:a|the) (?:vivid |clear |rich |compelling )?picture|(?:data|numbers|results) (?:tell|show|reveal) us)\b/gi, 0, false],
+    ["importance", "despite its X, it faces challenges", /\bdespite (?:these|its|the|such) [^.?!]{0,60}\b(?:challenges|setbacks|obstacles|limitations)\b[^.?!]{0,40}\b(?:continues?|remains?|persists?|thrives?)\b/gi, 0, false],
+    ["shape", "a label line that only sums up (Key takeaways:, Summary:, Final thoughts)", /(?:^|\n)\s*(?:key (?:takeaways?|points|highlights)|summary|final thoughts|in a nutshell|the bottom line|conclusion)\s*:/gi, 0, true],
+
     // Cover letter and message clichés (not from the Wikipedia guide)
     ["cliche", "I am writing to express my interest / I am excited / passionate / thrilled", /\bI am writing to (?:express|apply|submit)\b|\bI (?:am|['’]m) (?:so |truly |deeply |very |really )?(?:excited|passionate|thrilled|delighted|eager)\b|\bpassionate about\b|\bproven track record\b/gi, 0, false],
 
@@ -72,6 +84,8 @@
     ["style", "em dash", new RegExp(EM, "g"), 0, false],
     ["style", "spaced en dash used as a dash", new RegExp(" " + EN + " ", "g"), 0, false],
     ["style", "bold, headings or markdown in prose", /\*\*[^*\n]+\*\*|^#{1,6}\s|__[^_\n]+__/gm, 0, true],
+    ["style", "invisible or non-breaking space characters", /[\u200B\u200C\u200D\u2060\uFEFF\u00A0]/g, 0, false],
+    ["style", "curly quotation marks or apostrophes", /[\u201C\u201D\u2018\u2019]/g, 0, false],
     ["style", "emoji", /\p{Extended_Pictographic}/gu, 0, true],
     ["style", "bullet list inside a letter or message", /^\s*(?:[-*•]|\d+[.)])\s+\S/gm, 0, true],
 
@@ -93,6 +107,11 @@
     triplets: "lists of three by habit",
     cliche: "stock cover letter phrases",
     style: "style tells",
+    process: "narrating the work instead of giving the result",
+    hedge: "hedging about what was available",
+    connection: "vague claims of connection",
+    agent: "things that act like people",
+    shape: "summary-shaped labels",
     chatbot: "chatbot leftovers",
     markup: "markup residue",
   };
@@ -156,6 +175,19 @@ Readers and editors spot machine-written text by these patterns. Avoid them:
 10. Formatting in prose: no bold, headings, bullets or emoji in a letter, message or answer unless a list was asked for.
 11. Chatbot leftovers: no "Certainly!", "I hope this helps", "As an AI", offers to revise, notes to the reader, or
     placeholders in square brackets.
+12. Narrating the work: "after reviewing", "upon closer analysis", "based on the information provided". Give the
+    result, not the steps taken to reach it.
+13. Hedging about what was available: "limited information is available", "I could not find", "details are scarce".
+    Work from what you were given, and say plainly only what is truly missing.
+14. Vague claims of connection: "resonates with me", "deeply connected to", "aligns with my values". Name the actual
+    reason: the work, the problem, the thing done.
+15. Things that act like people: "the data tells a story", "the numbers speak volumes", "paints a picture".
+16. A shape that repeats itself: an opening that previews, paragraphs all the same length, and a last paragraph that
+    restates the first. Let each paragraph be as long as its content, and end on the last real point.
+17. Labels that only summarise ("Key takeaways:", "Summary:", "Final thoughts"), and "Despite these challenges, it
+    continues to ..." endings.
+18. Curly quotation marks and apostrophes, and invisible or non-breaking space characters. Use plain ' and " and
+    ordinary spaces.
 Instead: be specific (the system, the decision, what changed, who relied on it). Use plain verbs: "I built", not
 "I was responsible for leveraging". Mix short and long sentences the way a person does. Say less, and stop when
 the point is made.`;
