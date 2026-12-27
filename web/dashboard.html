@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Job Radar — case file</title>
+<title>Job Radar: case file</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
@@ -18,7 +18,7 @@
     textarea.dl-text{width:100%;box-sizing:border-box}
     .pt-check{align-self:flex-start;margin-top:4px}
   /*
-    DESIGN — "Case File"
+    DESIGN: "Case File"
     This page triages job postings the way a caseworker triages a stack of
     paper files: one typed line per fact, a stamped number for the score,
     coloured ink only where a verdict has actually been reached (sponsor
@@ -73,7 +73,7 @@
   .panel h2 {
     font-size: 13px; margin: 0 0 10px; font-weight: 700;
   }
-  .panel h2::before { content: "— "; color: var(--muted); }
+  .panel h2::before { content: "- "; color: var(--muted); }
 
   textarea, input[type=text], input[type=password], input[type=date], select {
     width: 100%; background: var(--paper); border: 1px solid var(--carbon); color: var(--carbon);
@@ -276,6 +276,13 @@
   .tr-card h4 { margin: 0 0 6px; }
   .tr-art { white-space: pre; overflow-x: auto; border: 1px solid var(--carbon); padding: 8px 10px; font-size: 12px; line-height: 1.5; background: rgba(0,0,0,.03); }
   #pv-face canvas { display: block; }
+  #pv-host { position: sticky; top: 8px; z-index: 6; }
+  .pv-dock { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; box-shadow: 0 2px 10px rgba(0,0,0,.12); }
+  .pv-side { flex: 1 1 260px; min-width: 0; }
+  .pv-caption { font-size: 1.15rem; line-height: 1.45; margin: 0 0 8px; min-height: 3em; max-height: 9em; overflow: auto; }
+  .pv-dock.pv-small #pv-face { display: none; }
+  .pv-dock.pv-small .pv-caption { min-height: 0; max-height: 4.5em; font-size: 1rem; }
+  @media (max-width: 640px) { #pv-face { max-width: 160px !important; height: 140px !important; } .pv-caption { font-size: 1rem; } }
   .tr-clock { font-weight: 700; font-variant-numeric: tabular-nums; }
   .tr-clock.low { color: var(--caution); }
   .tr-push { border-left: 3px solid var(--carbon); padding-left: 10px; margin: 8px 0; font-weight: 700; }
@@ -316,8 +323,8 @@
 </head>
 <body>
 <header>
-  <h1>Job Radar — case file</h1>
-  <span class="sub">Scanning runs on a schedule, server-side. Everything below — your CV, your Gemini key, which roles you've marked — is typed into this page and stays in this browser only.</span>
+  <h1>Job Radar: case file</h1>
+  <span class="sub">Scanning runs on a schedule, server-side. Everything below, your CV, your Gemini key, which roles you've marked, is typed into this page and stays in this browser only.</span>
 </header>
 <div id="tabs" role="tablist">
   <button role="tab" id="tab-roles" data-tab="roles" aria-selected="true">Scanned roles</button>
@@ -344,7 +351,7 @@
       <h2>Gemini key</h2>
       <input type="password" id="gemini-key" placeholder="paste your key">
       <div class="row"><button class="btn" id="gemini-key-save">Save</button></div>
-      <div class="note">Free, no billing account needed — get one at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>. Kept in this browser and sent straight to Google only when you ask for a draft.</div>
+      <div class="note">Free, no billing account needed, get one at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>. Kept in this browser and sent straight to Google only when you ask for a draft.</div>
     </div>
     <div class="panel" id="panel-filters">
       <h2>Filters</h2>
@@ -473,6 +480,7 @@
 
     <section id="view-lang" role="tabpanel" aria-labelledby="tab-lang" hidden>
       <p class="small" style="max-width:70ch">Learn any language, from whatever language you already speak. Pick the language and what you want it for, and a course is written for you: short units of useful words and phrases with example sentences, then exercises (choosing, typing, listening, putting words in order, speaking) that earn XP, build a streak and bring words back just before you would forget them. Everything is saved in this browser. The course is written by AI, so it can contain mistakes, especially for less common languages: every unit is reviewed by a second pass, each item has a "this is wrong" button, and a word you report is removed for good. The screen itself is in English; the lessons are in the languages you choose.</p>
+      <div id="pv-slot-lang"><div class="row"><button class="btn" id="lg-m-face" type="button">Face and voice (3D)</button></div></div>
       <div id="lg-stats" class="pack" role="status" aria-live="polite"></div>
       <details class="add" id="lg-new" open>
         <summary>Start a new course</summary>
@@ -539,7 +547,7 @@
         </div>
         <div class="note" id="tr-msg" role="status"></div>
       </div>
-      <div id="pv-host" hidden></div>
+      <div id="pv-slot-train"><div id="pv-host" hidden></div></div>
       <div id="tr-lessons"></div>
       <div id="tr-ready"></div>
       <div id="tr-stage"></div>
