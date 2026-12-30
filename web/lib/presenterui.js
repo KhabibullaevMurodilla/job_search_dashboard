@@ -47,7 +47,7 @@
     const nav = win.navigator || {};
     const MR = env.MediaRecorder !== undefined ? env.MediaRecorder : win.MediaRecorder;
     const makeFace = env.face || realFace;
-    const S = { voiceName: "auto", rate: 1, hands: false, recMic: false, recTab: false, on: false, face: null, gen: 0, recorder: null, chunks: [], recUrl: "", recMime: "", recBytes: 0, recNote: "", said: [] };
+    const S = { voiceName: "auto", rate: 1, hands: !!(win.matchMedia && win.matchMedia("(pointer: coarse)").matches), recMic: false, recTab: false, on: false, face: null, gen: 0, recorder: null, chunks: [], recUrl: "", recMime: "", recBytes: 0, recNote: "", said: [] };
     let voices = [];
     const loadVoices = () => { try { voices = synth && synth.getVoices ? synth.getVoices() : []; } catch (e) { voices = []; } };
     loadVoices();
@@ -201,7 +201,7 @@
     }
 
     async function begin() {
-      S.on = true; S.said = []; S.ack = null; S.lastAck = ""; S.lastLang = ""; if (S.recUrl) { win.URL.revokeObjectURL(S.recUrl); S.recUrl = ""; }
+      keepAwake(); S.on = true; S.said = []; S.ack = null; S.lastAck = ""; S.lastLang = ""; if (S.recUrl) { win.URL.revokeObjectURL(S.recUrl); S.recUrl = ""; }
       host.textContent = "";
       host.appendChild(el("div", { class: "tr-card pv-dock", id: "pv-live" }, [
         el("div", { id: "pv-face", style: "width:100%;max-width:300px;height:260px;background:#1d1d1d;position:relative;flex:0 0 auto", "aria-hidden": "true" }),
@@ -226,8 +226,11 @@
       status("Ready. Start a round or open a lesson below; I will speak it.");
       if (env.onReady) env.onReady();
     }
+    // On a phone the screen would dim in the middle of an interview; ask the browser to keep it on while the face is live.
+    function keepAwake() { try { if (win.navigator.wakeLock && !S.lock) win.navigator.wakeLock.request("screen").then((l) => { S.lock = l; l.addEventListener("release", () => { S.lock = null; }); }).catch(() => { /* not allowed: carry on */ }); } catch (e) { /* ignore */ } }
+    function letSleep() { try { if (S.lock) { S.lock.release(); S.lock = null; } } catch (e) { /* ignore */ } }
     async function close() {
-      const was = S.on; S.on = false; stop(); await stopRecording();
+      const was = S.on; S.on = false; stop(); await stopRecording(); letSleep();
       if (S.face && S.face.destroy) { try { S.face.destroy(); } catch (e) { /* ignore */ } } S.face = null;
       if (S.recUrl && was) { host.textContent = ""; host.appendChild(el("div", { class: "tr-card", id: "pv-done" }, [el("p", { text: "The face is hidden. Your recording is ready." }), el("div", { id: "pv-files" }), el("div", { class: "row" }, [el("button", { class: "btn", id: "pv-dismiss", type: "button", text: "Done", onclick: () => { host.textContent = ""; host.hidden = true; } })])])); paintEnd(); return; }
       host.textContent = ""; host.hidden = true;
