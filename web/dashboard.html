@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Job Radar: case file</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<meta name="theme-color" content="#1d1d1d">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
@@ -232,6 +237,28 @@
     .plan li > :nth-child(n+3) { grid-column: 2; }
   }
 
+  /* Phone layout: the page you came for first, the CV and key panel after it, big tap targets, a sticky tab bar. */
+  .to-settings { display: none; }
+  @media (max-width: 860px) {
+    body { padding-bottom: env(safe-area-inset-bottom); }
+    .layout { display: flex; flex-direction: column; min-height: 0; }
+    main { order: 1; padding: 14px 14px 28px; overflow: visible; }
+    aside { order: 2; padding: 14px; border-bottom: none; border-top: 1px solid var(--rule); }
+    header { padding: 12px 14px 10px; gap: 8px 12px; }
+    header h1 { font-size: 17px; }
+    header .sub { display: none; }
+    header .row { margin-top: 0 !important; flex-wrap: nowrap; }
+    header .row .btn { min-height: 38px; padding: 6px 10px; font-size: 13px; white-space: nowrap; }
+    .to-settings { display: inline-block; }
+    #tabs { position: sticky; top: 0; z-index: 7; background: var(--paper); }
+    #tabs button { min-height: 46px; padding-left: 14px; padding-right: 14px; font-size: 14px; }
+    .btn { min-height: 44px; padding: 10px 14px; font-size: 14px; }
+    textarea, input[type=text], input[type=password], input[type=date], select { font-size: 16px; padding: 10px; }
+    #tr-answer, #fx-say { min-height: 140px; }
+    #tr-stage .row .btn, #lg-stage .row .btn, #pv-setup .row .btn, #ds-modal .row .btn { flex: 1 1 42%; text-align: center; }
+    #ds-modal { padding: 8px; }
+  }
+
   /* PhD tab */
   .pill.st-ready, .pill.st-submitted, .pill.st-interview, .pill.st-offer { color: var(--carbon); }
   .pill.st-offer { color: var(--approved); }
@@ -281,8 +308,26 @@
   .pv-side { flex: 1 1 260px; min-width: 0; }
   .pv-caption { font-size: 1.15rem; line-height: 1.45; margin: 0 0 8px; min-height: 3em; max-height: 9em; overflow: auto; }
   .pv-dock.pv-small #pv-face { display: none; }
+  @media (max-width: 860px) {
+    #pv-host { top: 50px; }
+    .pv-dock { gap: 10px; padding: 10px; }
+    #pv-face { max-width: 120px !important; height: 120px !important; flex: 0 0 120px; }
+    .pv-dock { display: grid; grid-template-columns: 120px 1fr; align-items: start; }
+    .pv-side { display: contents; }
+    #pv-face { grid-row: 1 / span 3; grid-column: 1; }
+    .pv-caption { grid-column: 2; max-height: 5.5em; }
+    #pv-facemsg, #pv-status { grid-column: 2; margin: 0 0 4px; }
+    #pv-live .row, #pv-files { grid-column: 1 / -1; }
+    .pv-dock.pv-small { grid-template-columns: 1fr; }
+    .pv-dock.pv-small #pv-face { display: none; }
+    .pv-dock.pv-small .pv-caption, .pv-dock.pv-small #pv-facemsg, .pv-dock.pv-small #pv-status { grid-column: 1; }
+    .pv-caption { font-size: 1.05rem; min-height: 0; max-height: 7.5em; margin-bottom: 6px; }
+    #pv-live .row { gap: 6px; }
+    #pv-live .row .btn { flex: 0 1 auto; min-height: 36px; padding: 5px 9px; font-size: 12.5px; }
+    .pv-dock.pv-small .pv-caption { max-height: 3.2em; }
+  }
   .pv-dock.pv-small .pv-caption { min-height: 0; max-height: 4.5em; font-size: 1rem; }
-  @media (max-width: 640px) { #pv-face { max-width: 160px !important; height: 140px !important; } .pv-caption { font-size: 1rem; } }
+
   .tr-clock { font-weight: 700; font-variant-numeric: tabular-nums; }
   .tr-clock.low { color: var(--caution); }
   .tr-push { border-left: 3px solid var(--carbon); padding-left: 10px; margin: 8px 0; font-weight: 700; }
@@ -325,6 +370,7 @@
 <header>
   <h1>Job Radar: case file</h1>
   <span class="sub">Scanning runs on a schedule, server-side. Everything below, your CV, your Gemini key, which roles you've marked, is typed into this page and stays in this browser only.</span>
+  <div class="row" style="margin-top:8px"><a class="btn to-settings" href="#settings-aside">CV and Gemini key</a><button class="btn" id="btn-devices" type="button">Move data to another device</button><button class="btn" id="btn-install" type="button" hidden>Install as an app</button></div>
 </header>
 <div id="tabs" role="tablist">
   <button role="tab" id="tab-roles" data-tab="roles" aria-selected="true">Scanned roles</button>
@@ -336,7 +382,7 @@
   <button role="tab" id="tab-docs" data-tab="docs" aria-selected="false">Merge &amp; split PDFs</button>
 </div>
 <div class="layout">
-  <aside>
+  <aside id="settings-aside">
     <div class="panel">
       <h2>CV on file</h2>
       <textarea id="cv-text" placeholder="Paste your CV as plain text, or attach a file below."></textarea>
@@ -696,6 +742,9 @@
   <script src="./lib/codetasks.js"></script>
   <script src="./lib/coderun.js"></script>
   <script src="./lib/codelabui.js"></script>
+  <script src="./lib/devicesync.js"></script>
+  <script src="./lib/devicesyncui.js"></script>
+  <script src="./lib/pwa.js"></script>
   <script src="./lib/presenter.js"></script>
   <script src="./lib/presenterui.js"></script>
   <script src="./lib/linuxsh.js"></script>
