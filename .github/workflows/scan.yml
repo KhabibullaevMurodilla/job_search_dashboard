@@ -284,6 +284,12 @@ jobs:
           cp web/dashboard.html out/index.html
           cp web/app.js out/app.js
           cp -r web/lib out/lib
+          # What makes the page installable as an app on a phone. The page is
+          # published as index.html, and manifest.webmanifest, sw.js and icons/
+          # must sit next to it or the browser never offers to install.
+          cp web/manifest.webmanifest out/manifest.webmanifest
+          cp web/sw.js out/sw.js
+          cp -r web/icons out/icons
           mkdir -p out/skills/rate-cv/references
           cp skills/rate-cv/SKILL.md out/skills/rate-cv/ 2>/dev/null || true
           cp skills/rate-cv/references/rubric.md out/skills/rate-cv/references/ 2>/dev/null || true
