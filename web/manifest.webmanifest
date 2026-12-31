@@ -2,7 +2,7 @@
   "name": "Job Radar",
   "short_name": "Job Radar",
   "description": "Job scanner, applications tracker and interview practice. Your data stays in this browser.",
-  "start_url": "./dashboard.html",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#e9e1cf",
